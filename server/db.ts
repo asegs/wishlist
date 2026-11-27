@@ -9,7 +9,7 @@ export interface List {
   id: number; owner_id: string; slug: string; title: string;
   description: string | null; created_at: string;
 }
-/** family: can see reservations and reserve. owner: never shows reservations. */
+/** family: can see reservations and reserve. owner: never shows reservations, can edit items. */
 export type LinkKind = 'family' | 'owner';
 export interface ShareLink { id: number; list_id: number; kind: LinkKind; code: string; created_at: string }
 export interface Item {
@@ -95,8 +95,9 @@ export function slugify(title: string): string {
 }
 
 const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alikes (0/o, 1/l/i)
-// Family codes are short and friendly; owner codes are long so nobody stumbles on one.
-const CODE_LENGTH: Record<LinkKind, number> = { family: 4, owner: 12 };
+// Family codes are short and friendly. Owner codes grant edit access, so they're long
+// enough (~109 bits) that guessing one is not a realistic attack.
+const CODE_LENGTH: Record<LinkKind, number> = { family: 4, owner: 22 };
 function newLinkCode(kind: LinkKind): string {
   for (;;) {
     const code = Array.from({ length: CODE_LENGTH[kind] }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');

@@ -7,7 +7,7 @@ A small family wishlist app. You make a list by pasting product links (the name,
 A list has no links until you click a button on it:
 
 - **Generate family link** gives `/abcd/Christmas-2026`. People with it see what's reserved and can reserve items.
-- **Generate my link** gives a long private link that **never** shows reservations. After you open it once, the family links are spoiler-free in that browser too.
+- **Generate my link** gives a long private link (22 random characters) that **never** shows reservations. It also lets you add, edit and remove items on that one list without logging in. After you open it once, the family links are spoiler-free in that browser too. Renaming or deleting the list and managing links still need a login, so a leaked link can be revoked. Treat it like a password.
 
 Reservations are always hidden while you're logged in as the owner. You can make several links of either kind, and revoking a link deletes it.
 
@@ -105,7 +105,7 @@ server/
   db.ts              schema migrations + all queries
   scrape.ts          product page → { title, imageUrl, price }
   email.ts           sendEmail() wrapper
-  routes/owner.ts    /api/lists, /api/items, /api/links   (login required, never reads reservations)
+  routes/owner.ts    /api/lists, /api/items, /api/links   (login, or an owner-link code for item edits; never reads reservations)
   routes/shared.ts   /api/shared/:code, /api/reservations/:token   (no account)
 web/src/
   App.svelte         route table

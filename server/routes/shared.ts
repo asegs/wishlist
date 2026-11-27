@@ -41,10 +41,11 @@ function resolve(req: Request, res: Response) {
 sharedRoutes.get('/shared/:code', (req, res) => {
   const found = resolve(req, res);
   if (!found) return notFound(res);
-  const { list, hidden } = found;
+  const { link, list, hidden } = found;
   const vid = visitorId(req, res);
   res.json({
-    list: { title: list.title, description: list.description, slug: list.slug },
+    list: { id: list.id, title: list.title, description: list.description, slug: list.slug },
+    canEdit: link.kind === 'owner' || currentUser(res)?.id === list.owner_id,
     ownerName: db.getUser(list.owner_id)?.name ?? null,
     hidden,
     items: db.itemsForList(list.id),

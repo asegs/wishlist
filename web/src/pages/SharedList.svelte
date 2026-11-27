@@ -11,6 +11,7 @@
   import { toast } from 'svelte-sonner';
   import { api, type Item, type SharedList } from '$lib/api';
   import ItemCard from '$lib/components/ItemCard.svelte';
+  import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
 
   let { code }: { code: string; slug?: string } = $props();
@@ -63,7 +64,16 @@
     </p>
   </div>
 
-  {#if data.hidden}
+  {#if data.canEdit}
+    <Alert.Root class="mb-6 border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+      <EyeOffIcon />
+      <Alert.Title>This is your private link</Alert.Title>
+      <Alert.Description class="text-current/80">
+        You can add, edit and remove items here without logging in, and reservations are hidden.
+        Don't share this link. Send family a family link instead.
+      </Alert.Description>
+    </Alert.Root>
+  {:else if data.hidden}
     <Alert.Root class="mb-6">
       <EyeOffIcon />
       <Alert.Title>Spoiler-free view</Alert.Title>
@@ -71,7 +81,9 @@
     </Alert.Root>
   {/if}
 
-  {#if data.items.length === 0}
+  {#if data.canEdit}
+    <EditableItems listId={data.list.id} bind:items={data.items} editCode={code} />
+  {:else if data.items.length === 0}
     <p class="py-10 text-center text-muted-foreground">Nothing on this list yet.</p>
   {:else}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">

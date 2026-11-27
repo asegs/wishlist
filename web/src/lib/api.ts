@@ -10,7 +10,9 @@ export type ItemInput = Partial<Pick<Item, 'url' | 'title' | 'image_url' | 'pric
 export type LinkKind = 'family' | 'owner';
 export interface ShareLink { id: number; kind: LinkKind; code: string; created_at: string }
 export interface SharedList {
-  list: Pick<List, 'title' | 'description' | 'slug'>;
+  list: Pick<List, 'id' | 'title' | 'description' | 'slug'>;
+  /** True for owner links (and the logged-in owner): items can be added/edited/removed. */
+  canEdit: boolean;
   ownerName: string | null;
   hidden: boolean;
   items: Item[];
@@ -23,10 +25,14 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** editCode: an owner-link code, which lets item edits work without logging in. */
+async function request<T>(method: string, path: string, body?: unknown, editCode?: string): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (editCode) headers['X-Edit-Code'] = editCode;
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
@@ -48,10 +54,12 @@ export const api = {
   createLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links`, { kind }),
   deleteLink: (id: number) => request<void>('DELETE', `/links/${id}`),
 
-  addItem: (listId: number, data: ItemInput) => request<Item>('POST', `/lists/${listId}/items`, data),
-  updateItem: (id: number, data: ItemInput) => request<Item>('PATCH', `/items/${id}`, data),
-  refreshItem: (id: number) => request<Item>('POST', `/items/${id}/refresh`),
-  deleteItem: (id: number) => request<void>('DELETE', `/items/${id}`),
+  addItem: (listId: number, data: ItemInput, editCode?: string) =>
+    request<Item>('POST', `/lists/${listId}/items`, data, editCode),
+  updateItem: (id: number, data: ItemInput, editCode?: string) =>
+    request<Item>('PATCH', `/items/${id}`, data, editCode),
+  refreshItem: (id: number, editCode?: string) => request<Item>('POST', `/items/${id}/refresh`, undefined, editCode),
+  deleteItem: (id: number, editCode?: string) => request<void>('DELETE', `/items/${id}`, undefined, editCode),
 
   shared: (code: string) => request<SharedList>('GET', `/shared/${code}`),
   reserve: (code: string, itemId: number, name: string, email: string) =>

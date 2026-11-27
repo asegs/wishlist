@@ -1,46 +1,59 @@
-// API for logged-in users managing their own lists.
-// Nothing in this file reads reservations: owners never see them.
+// API for managing lists. Nothing in this file reads reservations: owners never see them.
+//
+// Two ways in:
+//   - logged in as the list's owner: everything
+//   - an "owner" share link code in the X-Edit-Code header: add/edit/remove items on that one
+//     list only. Renaming/deleting the list and managing links always need a login.
 import { Router, type Request, type Response } from 'express';
 import * as db from '../db.ts';
 import { scrape, type Scraped } from '../scrape.ts';
 import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
 
 export const ownerRoutes = Router();
-ownerRoutes.use(apiAuth);
 
+/** The list, if the logged-in user owns it. */
 function ownList(id: unknown, res: Response) {
   const list = db.getList(Number(id));
-  return list && list.owner_id === currentUser(res)!.id ? list : undefined;
-}
-function ownItem(id: string, res: Response) {
-  const item = db.getItem(Number(id));
-  return item && ownList(item.list_id, res) ? item : undefined;
+  return list && list.owner_id === currentUser(res)?.id ? list : undefined;
 }
 
-ownerRoutes.get('/lists', (_req, res) => {
+/** The list, if the user owns it or sent a valid owner-link code for this exact list. */
+function editableList(id: unknown, req: Request, res: Response) {
+  const list = db.getList(Number(id));
+  if (!list) return undefined;
+  if (list.owner_id === currentUser(res)?.id) return list;
+  const link = db.getLinkByCode(String(req.get('X-Edit-Code') ?? ''));
+  return link?.kind === 'owner' && link.list_id === list.id ? list : undefined;
+}
+function editableItem(id: string, req: Request, res: Response) {
+  const item = db.getItem(Number(id));
+  return item && editableList(item.list_id, req, res) ? item : undefined;
+}
+
+ownerRoutes.get('/lists', apiAuth, (_req, res) => {
   res.json(db.listsForOwner(currentUser(res)!.id));
 });
 
-ownerRoutes.post('/lists', (req, res) => {
+ownerRoutes.post('/lists', apiAuth, (req, res) => {
   const title = field(req, 'title', 120);
   if (!title) return res.status(400).json({ error: 'Give the list a name' });
   res.status(201).json(db.createList(currentUser(res)!.id, title, field(req, 'description', 500)));
 });
 
-ownerRoutes.get('/lists/:id', (req, res) => {
+ownerRoutes.get('/lists/:id', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
   res.json({ list, items: db.itemsForList(list.id), links: db.linksForList(list.id) });
 });
 
-ownerRoutes.patch('/lists/:id', (req, res) => {
+ownerRoutes.patch('/lists/:id', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
   db.updateList(list.id, field(req, 'title', 120) ?? list.title, field(req, 'description', 500));
   res.json(db.getList(list.id));
 });
 
-ownerRoutes.delete('/lists/:id', (req, res) => {
+ownerRoutes.delete('/lists/:id', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
   db.deleteList(list.id);
@@ -49,7 +62,7 @@ ownerRoutes.delete('/lists/:id', (req, res) => {
 
 // ---- share links: only created when the owner explicitly asks ----
 
-ownerRoutes.post('/lists/:id/links', (req, res) => {
+ownerRoutes.post('/lists/:id/links', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
   const kind = req.body?.kind;
@@ -57,7 +70,7 @@ ownerRoutes.post('/lists/:id/links', (req, res) => {
   res.status(201).json(db.createLink(list.id, kind));
 });
 
-ownerRoutes.delete('/links/:id', (req, res) => {
+ownerRoutes.delete('/links/:id', apiAuth, (req, res) => {
   const link = db.getLink(Number(req.params.id));
   if (!link || !ownList(link.list_id, res)) return notFound(res);
   db.deleteLink(link.id);
@@ -85,14 +98,14 @@ async function itemFromBody(req: Request): Promise<db.ItemFields> {
 }
 
 ownerRoutes.post('/lists/:id/items', async (req, res) => {
-  const list = ownList(req.params.id, res);
+  const list = editableList(req.params.id, req, res);
   if (!list) return notFound(res);
   if (!urlField(req, 'url') && !field(req, 'title')) return res.status(400).json({ error: 'Add a link or a name' });
   res.status(201).json(db.createItem(list.id, await itemFromBody(req)));
 });
 
 ownerRoutes.patch('/items/:id', (req, res) => {
-  const item = ownItem(req.params.id, res);
+  const item = editableItem(req.params.id, req, res);
   if (!item) return notFound(res);
   db.updateItem(item.id, {
     url: urlField(req, 'url'),
@@ -105,7 +118,7 @@ ownerRoutes.patch('/items/:id', (req, res) => {
 });
 
 ownerRoutes.post('/items/:id/refresh', async (req, res) => {
-  const item = ownItem(req.params.id, res);
+  const item = editableItem(req.params.id, req, res);
   if (!item) return notFound(res);
   const s = await tryScrape(item.url);
   db.updateItem(item.id, {
@@ -118,7 +131,7 @@ ownerRoutes.post('/items/:id/refresh', async (req, res) => {
 });
 
 ownerRoutes.delete('/items/:id', (req, res) => {
-  const item = ownItem(req.params.id, res);
+  const item = editableItem(req.params.id, req, res);
   if (!item) return notFound(res);
   db.deleteItem(item.id);
   res.status(204).end();

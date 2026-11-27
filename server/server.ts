@@ -11,6 +11,8 @@ import { sharedRoutes } from './routes/shared.ts';
 const app = express();
 app.set('trust proxy', true); // behind Caddy/nginx: lets secure cookies work
 app.use(express.json());
+// Owner links carry edit access in the URL: never leak it to shops/images via the Referer header.
+app.use((_req, res, next) => { res.set('Referrer-Policy', 'no-referrer'); next(); });
 app.use(cookieParser());
 
 // ---- Auth0: /login, /signup, /logout, /callback ----
