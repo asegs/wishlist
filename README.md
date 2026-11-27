@@ -77,6 +77,26 @@ docker compose pull && docker compose up -d
 
 To roll back, set `WISHLIST_IMAGE=ghcr.io/asegs/wishlist:sha-abc1234` and run `docker compose up -d`.
 
+### Behind Pangolin / Traefik (Docker-based proxy)
+
+If the proxy runs in Docker, skip the host port and put the container on the proxy's network.
+Add a `docker-compose.override.yml` next to `docker-compose.yml`; Compose merges it in automatically:
+
+```yaml
+services:
+  wishlist:
+    container_name: wishlist
+    ports: !reset []
+    networks: [proxy]
+networks:
+  proxy:
+    external: true
+    name: pangolin_frontend   # `docker network ls` to find yours
+```
+
+In Pangolin, add a resource for the subdomain that targets `http://wishlist:3000` through a **Local** site.
+Turn off Pangolin's own authentication for that resource: family links must work without any login.
+
 ### Docker, built on the server
 
 ```sh

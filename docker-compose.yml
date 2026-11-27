@@ -9,7 +9,9 @@ services:
     environment:
       DATABASE_PATH: /data/wishlist.db
     ports:
-      - "127.0.0.1:3000:3000"   # only reachable via your reverse proxy
+      # Only reachable from the host itself, e.g. by nginx/Caddy. Behind a Docker-based proxy
+      # (Traefik, Pangolin) drop this and join the proxy's network instead: see README.
+      - "127.0.0.1:${WISHLIST_PORT:-3000}:3000"
     volumes:
       - wishlist-data:/data
 
