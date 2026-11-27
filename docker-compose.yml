@@ -1,0 +1,17 @@
+services:
+  wishlist:
+    # On the VPS this is pulled from GHCR (set WISHLIST_IMAGE in .env).
+    # Locally, `docker compose up --build` builds it from source instead.
+    image: ${WISHLIST_IMAGE:-wishlist:local}
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/wishlist.db
+    ports:
+      - "127.0.0.1:3000:3000"   # only reachable via your reverse proxy
+    volumes:
+      - wishlist-data:/data
+
+volumes:
+  wishlist-data:

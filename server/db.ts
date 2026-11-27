@@ -1,0 +1,166 @@
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { randomBytes, randomInt } from 'node:crypto';
+import { config } from './config.ts';
+
+export interface User { id: string; email: string | null; name: string | null }
+export interface List {
+  id: number; owner_id: string; slug: string; title: string;
+  description: string | null; created_at: string;
+}
+/** family: can see reservations and reserve. owner: never shows reservations. */
+export type LinkKind = 'family' | 'owner';
+export interface ShareLink { id: number; list_id: number; kind: LinkKind; code: string; created_at: string }
+export interface Item {
+  id: number; list_id: number; url: string | null; title: string;
+  image_url: string | null; price: string | null; notes: string | null; created_at: string;
+}
+export interface Reservation {
+  id: number; item_id: number; name: string; email: string | null;
+  visitor_id: string; token: string; created_at: string;
+}
+export type ItemFields = Pick<Item, 'url' | 'title' | 'image_url' | 'price' | 'notes'>;
+
+mkdirSync(dirname(config.databasePath), { recursive: true });
+export const db = new DatabaseSync(config.databasePath);
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+// Schema migrations: append new entries, never edit old ones.
+// The index of the last applied migration is kept in SQLite's user_version.
+const migrations = [
+  `
+  CREATE TABLE users (
+    id         TEXT PRIMARY KEY,            -- Auth0 "sub"
+    email      TEXT,
+    name       TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE lists (
+    id          INTEGER PRIMARY KEY,
+    owner_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    slug        TEXT NOT NULL,              -- "Christmas-2026"; cosmetic, lookups use share_links.code
+    title       TEXT NOT NULL,
+    description TEXT,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  -- Links only exist once the owner explicitly generates one. Deleting a row revokes it.
+  CREATE TABLE share_links (
+    id         INTEGER PRIMARY KEY,
+    list_id    INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL CHECK (kind IN ('family', 'owner')),
+    code       TEXT NOT NULL UNIQUE,        -- "abcd" in /abcd/Christmas-2026
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE items (
+    id         INTEGER PRIMARY KEY,
+    list_id    INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+    url        TEXT,
+    title      TEXT NOT NULL,
+    image_url  TEXT,
+    price      TEXT,                        -- display string, e.g. "£24.99"
+    notes      TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX items_list_id ON items(list_id);
+  CREATE TABLE reservations (
+    id         INTEGER PRIMARY KEY,
+    item_id    INTEGER NOT NULL UNIQUE REFERENCES items(id) ON DELETE CASCADE,
+    name       TEXT NOT NULL,
+    email      TEXT,
+    visitor_id TEXT NOT NULL,               -- anonymous browser cookie, so they can undo
+    token      TEXT NOT NULL UNIQUE,        -- emailed link to manage the reservation
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  `,
+];
+
+const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+for (let v = user_version; v < migrations.length; v++) {
+  db.exec('BEGIN');
+  db.exec(migrations[v]);
+  db.exec(`PRAGMA user_version = ${v + 1}`);
+  db.exec('COMMIT');
+}
+
+const one = <T>(sql: string, ...params: SQLInputValue[]) => db.prepare(sql).get(...params) as T | undefined;
+const all = <T>(sql: string, ...params: SQLInputValue[]) => db.prepare(sql).all(...params) as T[];
+const run = (sql: string, ...params: SQLInputValue[]) => db.prepare(sql).run(...params);
+
+export const token = (bytes = 16) => randomBytes(bytes).toString('base64url');
+
+export function slugify(title: string): string {
+  return title.normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'list';
+}
+
+const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alikes (0/o, 1/l/i)
+// Family codes are short and friendly; owner codes are long so nobody stumbles on one.
+const CODE_LENGTH: Record<LinkKind, number> = { family: 4, owner: 12 };
+function newLinkCode(kind: LinkKind): string {
+  for (;;) {
+    const code = Array.from({ length: CODE_LENGTH[kind] }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+    if (!one('SELECT 1 FROM share_links WHERE code = ?', code)) return code;
+  }
+}
+
+// ---- users ----
+export function upsertUser(u: User) {
+  run(`INSERT INTO users (id, email, name) VALUES (?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = excluded.name`, u.id, u.email, u.name);
+}
+export const getUser = (id: string) => one<User>('SELECT * FROM users WHERE id = ?', id);
+
+// ---- lists ----
+export const listsForOwner = (ownerId: string) => all<List & { item_count: number }>(
+  `SELECT l.*, (SELECT COUNT(*) FROM items i WHERE i.list_id = l.id) AS item_count
+   FROM lists l WHERE owner_id = ? ORDER BY created_at DESC`, ownerId);
+export const getList = (id: number) => one<List>('SELECT * FROM lists WHERE id = ?', id);
+
+export function createList(ownerId: string, title: string, description: string | null): List {
+  return one<List>(`INSERT INTO lists (owner_id, slug, title, description) VALUES (?, ?, ?, ?) RETURNING *`,
+    ownerId, slugify(title), title, description)!;
+}
+export function updateList(id: number, title: string, description: string | null) {
+  run('UPDATE lists SET title = ?, slug = ?, description = ? WHERE id = ?', title, slugify(title), description, id);
+}
+export const deleteList = (id: number) => run('DELETE FROM lists WHERE id = ?', id);
+
+// ---- share links ----
+export const linksForList = (listId: number) =>
+  all<ShareLink>('SELECT * FROM share_links WHERE list_id = ? ORDER BY id', listId);
+export const getLink = (id: number) => one<ShareLink>('SELECT * FROM share_links WHERE id = ?', id);
+export const getLinkByCode = (code: string) => one<ShareLink>('SELECT * FROM share_links WHERE code = ?', code);
+export const createLink = (listId: number, kind: LinkKind) =>
+  one<ShareLink>('INSERT INTO share_links (list_id, kind, code) VALUES (?, ?, ?) RETURNING *', listId, kind, newLinkCode(kind))!;
+export const deleteLink = (id: number) => run('DELETE FROM share_links WHERE id = ?', id);
+
+// ---- items ----
+// Note: itemsForList never touches reservations, so pages built from it can't leak them.
+export const itemsForList = (listId: number) => all<Item>('SELECT * FROM items WHERE list_id = ? ORDER BY id', listId);
+export const getItem = (id: number) => one<Item>('SELECT * FROM items WHERE id = ?', id);
+
+export function createItem(listId: number, f: ItemFields): Item {
+  return one<Item>(`INSERT INTO items (list_id, url, title, image_url, price, notes)
+    VALUES (?, ?, ?, ?, ?, ?) RETURNING *`, listId, f.url, f.title, f.image_url, f.price, f.notes)!;
+}
+export function updateItem(id: number, f: ItemFields) {
+  run('UPDATE items SET url = ?, title = ?, image_url = ?, price = ?, notes = ? WHERE id = ?',
+    f.url, f.title, f.image_url, f.price, f.notes, id);
+}
+export const deleteItem = (id: number) => run('DELETE FROM items WHERE id = ?', id);
+
+// ---- reservations ----
+export const reservationsForList = (listId: number) => all<Reservation>(
+  `SELECT r.* FROM reservations r JOIN items i ON i.id = r.item_id WHERE i.list_id = ?`, listId);
+export const getReservationByToken = (t: string) => one<Reservation>('SELECT * FROM reservations WHERE token = ?', t);
+
+/** Returns the new reservation, or undefined if the item was already reserved. */
+export function reserveItem(itemId: number, name: string, email: string | null, visitorId: string) {
+  return one<Reservation>(`INSERT INTO reservations (item_id, name, email, visitor_id, token)
+    VALUES (?, ?, ?, ?, ?) ON CONFLICT(item_id) DO NOTHING RETURNING *`,
+    itemId, name, email, visitorId, token());
+}
+export const releaseByVisitor = (itemId: number, visitorId: string) =>
+  run('DELETE FROM reservations WHERE item_id = ? AND visitor_id = ?', itemId, visitorId);
+export const releaseByToken = (t: string) => run('DELETE FROM reservations WHERE token = ?', t);

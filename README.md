@@ -1,0 +1,136 @@
+# Wishlist
+
+A small family wishlist app. You make a list by pasting product links (the name, image and price are fetched for you), then share it. Family members view and reserve gifts **without an account**. You never see what's been reserved.
+
+## How sharing works
+
+A list has no links until you click a button on it:
+
+- **Generate family link** gives `/abcd/Christmas-2026`. People with it see what's reserved and can reserve items.
+- **Generate my link** gives a long private link that **never** shows reservations. After you open it once, the family links are spoiler-free in that browser too.
+
+Reservations are always hidden while you're logged in as the owner. You can make several links of either kind, and revoking a link deletes it.
+
+## Stack
+
+| Part | What |
+|---|---|
+| `server/` | Express 5 in TypeScript, run directly by Node ≥ 24 (type stripping, no build step) |
+| Database | SQLite through Node's built-in `node:sqlite`: one file, no native modules |
+| Auth | Auth0 via `express-openid-connect` (`/login`, `/signup`, `/logout`, `/callback`) |
+| Email | Resend. Without `RESEND_API_KEY`, emails are printed to the console |
+| Scraping | `fetch` + `cheerio`, reading JSON-LD `Product` data, then OpenGraph tags, then `<title>` |
+| `web/` | Svelte 5 + Vite (no SvelteKit) + shadcn-svelte + Tailwind v4, built to `web/dist` and served by Express |
+
+## Auth0 setup
+
+1. Create an application of type **Regular Web Application**. The free plan is plenty.
+2. Set these, using your own domain:
+   - Allowed Callback URLs: `https://wish.example.com/callback, http://localhost:3000/callback`
+   - Allowed Logout URLs: `https://wish.example.com, http://localhost:3000, http://localhost:5173`
+3. Copy the Domain, Client ID and Client Secret into `.env`.
+
+## Resend setup
+
+Verify your domain in Resend, create an API key, and set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`. Today the only email is the reservation confirmation, which includes a "cancel my reservation" link.
+
+## Local development
+
+```sh
+cp .env.example .env        # fill in Auth0 values; AUTH0_SECRET: openssl rand -hex 32
+npm install && npm --prefix web install
+npm run dev                 # API + auth on :3000
+npm run dev:web             # Svelte dev server on :5173 (proxies /api and the auth routes to :3000)
+```
+
+For login to work on the Vite port, set `BASE_URL=http://localhost:5173` while developing. Alternatively, run `npm run build` and use `:3000` only.
+
+`npm run check` type-checks the server and the frontend.
+
+## Deploying on the VPS
+
+### Docker image from GitHub (recommended)
+
+`.github/workflows/docker.yml` builds the image on every push to `main` and pushes it to `ghcr.io/asegs/wishlist`, tagged `latest` and with the commit SHA.
+
+The droplet doesn't need the source code, only two files:
+
+```sh
+# on the droplet (Docker installed)
+mkdir ~/wishlist && cd ~/wishlist
+# copy docker-compose.yml and .env here (scp, or paste them)
+# in .env: BASE_URL=https://wish.example.com, WISHLIST_IMAGE=ghcr.io/asegs/wishlist:latest
+
+# GHCR packages are private by default. Either make the package public
+# (GitHub → your profile → Packages → wishlist → Package settings), or log in once
+# with a personal access token that has the read:packages scope:
+echo <TOKEN> | docker login ghcr.io -u <github-user> --password-stdin
+
+docker compose pull && docker compose up -d
+```
+
+**Auto-deploy (optional).** The workflow can also SSH into the droplet and run the pull after each build. In the GitHub repo, open Settings → Secrets and variables → Actions and add:
+
+- Variable `DEPLOY_HOST`: the droplet's IP or hostname. The deploy step is skipped until this is set.
+- Variable `DEPLOY_USER` (optional, default `root`), and `DEPLOY_PATH` (optional, default `~/wishlist`).
+- Secret `DEPLOY_SSH_KEY`: a private key whose public half is in the droplet user's `~/.ssh/authorized_keys`. A dedicated deploy key is best: `ssh-keygen -t ed25519 -f deploy_key -N ""`.
+
+To roll back, set `WISHLIST_IMAGE=ghcr.io/asegs/wishlist:sha-abc1234` and run `docker compose up -d`.
+
+### Docker, built on the server
+
+```sh
+cp .env.example .env        # BASE_URL=https://wish.example.com
+docker compose up -d --build
+```
+
+The SQLite database lives in the `wishlist-data` volume. The port is bound to `127.0.0.1:3000`, so put a reverse proxy in front for HTTPS (Auth0 needs HTTPS for anything other than localhost). With Caddy, this is the whole `Caddyfile`:
+
+```
+wish.example.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+### Without Docker
+
+Install Node 24 or newer, then run `npm ci && npm --prefix web ci && npm run build && npm start`. Keep it running with systemd or pm2.
+
+## Code map
+
+```
+server/
+  server.ts          app setup, Auth0, static frontend
+  config.ts          env vars
+  db.ts              schema migrations + all queries
+  scrape.ts          product page → { title, imageUrl, price }
+  email.ts           sendEmail() wrapper
+  routes/owner.ts    /api/lists, /api/items, /api/links   (login required, never reads reservations)
+  routes/shared.ts   /api/shared/:code, /api/reservations/:token   (no account)
+web/src/
+  App.svelte         route table
+  lib/api.ts         typed API client
+  lib/router.svelte.ts  tiny history router
+  pages/             Home, ListEditor, SharedList, Reservation, NotFound
+  lib/components/    ItemCard, ItemDialog, ShareLinks, ui/ (shadcn-svelte)
+```
+
+To add a shadcn component: `cd web && npx shadcn-svelte@latest add <name>`.
+
+To change the schema, append a new SQL string to `migrations` in `server/db.ts`. Never edit an old migration once it has been deployed.
+
+## Known gaps / ideas for later passes
+
+- Some large shops (Amazon, LEGO) block scrapers. The item is saved anyway and can be edited by hand.
+- Scraping fetches any URL a logged-in user gives it. That's fine for family use, but add private-IP blocking before opening sign-ups to strangers.
+- No item reordering, quantities, or "bought" versus "reserved" yet.
+- Reservers aren't told when an item they reserved is deleted.
+- Images are hotlinked from the shop, not stored.
+
+## License
+
+Copyright (C) 2026 Aaron.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. See [LICENSE](LICENSE).
