@@ -97,10 +97,11 @@
         <ItemCard {item} muted={!!r && !r.mine} reserved={!!r}>
           {#if data.reservations}
             {#if r?.mine}
-              <div class="flex items-center justify-between gap-2">
-                <Badge><CheckIcon /> {t('shared.reservedByYou')}</Badge>
-                <Button variant="ghost" size="sm" onclick={() => release(item)}>{t('shared.undo')}</Button>
-              </div>
+              <!-- The whole strip is the button (fits narrow phone cards); tapping it offers to cancel. -->
+              <Button variant="secondary" class="w-full bg-emerald-50 text-emerald-900 hover:bg-emerald-100 active:bg-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-100"
+                onclick={() => release(item)}>
+                <CheckIcon class="text-emerald-600" /> {t('shared.reservedByYou')}
+              </Button>
             {:else if r}
               <Badge variant="secondary">{t('shared.reservedBy', { name: r.name })}</Badge>
             {:else}
