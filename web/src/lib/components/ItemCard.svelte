@@ -7,6 +7,8 @@
   import LoaderIcon from '@lucide/svelte/icons/loader-2';
   import CheckIcon from '@lucide/svelte/icons/check';
   import type { Item } from '$lib/api';
+  import * as Dialog from '$lib/components/ui/dialog';
+  import { Button } from '$lib/components/ui/button';
 
   let { item, muted = false, reserved = false, children }: {
     item: Item;
@@ -15,6 +17,9 @@
     reserved?: boolean;
     children?: Snippet;
   } = $props();
+
+  // The card shows just the name and price; tapping them opens the full details (description included).
+  let detailsOpen = $state(false);
 </script>
 
 <Card.Root class="gap-0 overflow-hidden py-0 transition-opacity {muted ? 'opacity-60' : ''}">
@@ -42,17 +47,34 @@
     {/if}
   </svelte:element>
   <div class="flex flex-1 flex-col gap-2 p-4">
-    <h3 class="line-clamp-2 font-medium leading-snug">
-      {#if item.url}
-        <a href={item.url} target="_blank" rel="noopener noreferrer" class="hover:underline">
-          {item.title}<ExternalLinkIcon class="ml-1 inline size-3 text-muted-foreground" />
-        </a>
-      {:else}
-        {item.title}
-      {/if}
-    </h3>
-    {#if item.price}<p class="text-lg font-semibold">{item.price}</p>{/if}
-    {#if item.notes}<p class="text-sm whitespace-pre-line text-muted-foreground">{item.notes}</p>{/if}
+    <button type="button" onclick={() => (detailsOpen = true)} title={t('items.details.open')}
+      class="-m-1 grid gap-2 rounded-md p-1 text-left transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+      <h3 class="line-clamp-2 font-medium leading-snug">{item.title}</h3>
+      {#if item.price}<p class="text-lg font-semibold">{item.price}</p>{/if}
+    </button>
     {#if children}<div class="mt-auto pt-2">{@render children()}</div>{/if}
   </div>
 </Card.Root>
+
+<Dialog.Root bind:open={detailsOpen}>
+  <Dialog.Content class="sm:max-w-md">
+    <Dialog.Header>
+      <Dialog.Title class="pr-6 leading-snug">{item.title}</Dialog.Title>
+      {#if item.price}<Dialog.Description class="text-lg font-semibold text-foreground">{item.price}</Dialog.Description>{/if}
+    </Dialog.Header>
+    {#if item.image_url}
+      <div class="flex max-h-64 items-center justify-center overflow-hidden rounded-lg border bg-white">
+        <img src={item.image_url} alt="" referrerpolicy="no-referrer" class="max-h-64 object-contain p-3" />
+      </div>
+    {/if}
+    {#if item.notes}
+      <p class="max-h-[40vh] overflow-auto text-sm whitespace-pre-line text-muted-foreground">{item.notes}</p>
+    {/if}
+    <Dialog.Footer>
+      <Button variant="outline" onclick={() => (detailsOpen = false)}>{t('common.close')}</Button>
+      {#if item.url}
+        <Button href={item.url} target="_blank" rel="noopener noreferrer"><ExternalLinkIcon /> {t('items.details.viewInShop')}</Button>
+      {/if}
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>

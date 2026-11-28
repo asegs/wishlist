@@ -75,7 +75,11 @@
       "photo": "photo",
       "both": "price or photo"
     },
-    "confirmDeleteTitle": "Delete this item?"
+    "confirmDeleteTitle": "Delete this item?",
+    "details": {
+      "open": "Show details",
+      "viewInShop": "View in shop"
+    }
   },
   "itemDialog": {
     "addTitle": "Add an item",
