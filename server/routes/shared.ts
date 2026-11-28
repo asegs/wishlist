@@ -32,9 +32,10 @@ function resolve(req: Request, res: Response) {
   const list = link && db.getList(link.list_id);
   if (!link || !list) return undefined;
   if (link.kind === 'owner') rememberNoSpoil(req, res, list.id);
-  const hidden = link.kind === 'owner'
+  // Revealed lists show reservations to everyone, the owner included.
+  const hidden = !list.revealed_at && (link.kind === 'owner'
     || currentUser(res)?.id === list.owner_id
-    || noSpoilLists(req).includes(String(list.id));
+    || noSpoilLists(req).includes(String(list.id)));
   return { link, list, hidden };
 }
 
@@ -45,7 +46,7 @@ sharedRoutes.get('/shared/:code', (req, res) => {
   const vid = visitorId(req, res);
   const canEdit = link.kind === 'owner' || currentUser(res)?.id === list.owner_id;
   res.json({
-    list: { id: list.id, title: list.title, description: list.description, slug: list.slug },
+    list: { id: list.id, title: list.title, description: list.description, slug: list.slug, revealed_at: list.revealed_at },
     canEdit,
     // Never an email address: family links can be passed around.
     ownerName: (() => { const o = db.getUser(list.owner_id); return o ? db.displayName(o) : null; })(),
@@ -69,7 +70,8 @@ function sharedItem(req: Request, res: Response) {
 sharedRoutes.post('/shared/:code/items/:itemId/reservation', async (req, res) => {
   const found = sharedItem(req, res);
   if (!found) return notFound(res);
-  if (found.hidden) return res.status(403).json({ error: t('errors.cantReserveHere') });
+  // Spoiler-free links can't reserve, and neither can the owner (even on a revealed list).
+  if (found.hidden || found.link.kind === 'owner' || currentUser(res)?.id === found.list.owner_id) return res.status(403).json({ error: t('errors.cantReserveHere') });
   const name = field(req, 'name', 80);
   if (!name) return res.status(400).json({ error: t('errors.enterYourName') });
   const email = field(req, 'email', 200);

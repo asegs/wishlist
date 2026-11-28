@@ -3,6 +3,7 @@
   import { t, tn } from '$lib/copy';
   import * as Card from '$lib/components/ui/card';
   import { Button } from '$lib/components/ui/button';
+  import { Badge } from '$lib/components/ui/badge';
   import { Input } from '$lib/components/ui/input';
   import { Skeleton } from '$lib/components/ui/skeleton';
   import PlusIcon from '@lucide/svelte/icons/plus';
@@ -89,7 +90,10 @@
         <a href="/lists/{list.id}" class="block transition-transform hover:-translate-y-0.5">
           <Card.Root class="h-full hover:border-foreground/20">
             <Card.Header>
-              <Card.Title>{list.title}</Card.Title>
+              <Card.Title class="flex flex-wrap items-center gap-2">
+                {list.title}
+                {#if list.revealed_at}<Badge variant="secondary">{t('lists.completed')}</Badge>{/if}
+              </Card.Title>
               <Card.Description>{tn('lists.itemCount', list.item_count ?? 0)}</Card.Description>
             </Card.Header>
           </Card.Root>

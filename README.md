@@ -11,6 +11,10 @@ Every list has exactly two links, made when the list is created. The **Share** b
 
 Reservations are always hidden while you're logged in as the owner. The refresh icon next to either link replaces it with a new one, and the old one stops working at once. That's the fix if the private link is ever shared by mistake. Renaming or deleting the list still needs a login.
 
+## Reveal and complete
+
+When the gifts are opened, **Settings → Reveal who got what** permanently marks a list as completed. You then see who reserved each item on all your views of it, including your private link. There's no undo. Family links work as before, but nobody can reserve through your private link, and you can't reserve on your own list. Completed lists come first in Roll over.
+
 ## Rolling over items
 
 If you have more than one list, the **Roll over** button next to Share (and a prompt on empty lists) copies items **nobody reserved** from your other lists into this one. You tick the lists and the individual items to bring over. Because seeing what's left over can hint at what people got you, it warns first, and only then shows which lists have anything to bring over. Lists where everything was reserved, or whose leftovers are already here, are left out. Items count as already here if they link to the same page (tracking parameters ignored) or, without a link, have the same name. The old lists aren't changed. Logic: `server/rollover.ts`.

@@ -12,16 +12,20 @@
   import { toast } from 'svelte-sonner';
   import { api, type Item, type ItemInput } from '$lib/api';
   import ItemCard from './ItemCard.svelte';
+  import { Badge } from '$lib/components/ui/badge';
   import { ask } from '$lib/confirm.svelte';
   import ItemDialog from './ItemDialog.svelte';
   import LookupDialog from './LookupDialog.svelte';
 
-  let { listId, items = $bindable(), editCode }: {
+  let { listId, items = $bindable(), editCode, reservations = null }: {
     listId: number;
     items: Item[];
     /** Owner-link code, when editing without a login. */
     editCode?: string;
+    /** Who reserved what. Only ever set for revealed (completed) lists. */
+    reservations?: { item_id: number; name: string }[] | null;
   } = $props();
+  const reservedBy = (item: Item) => reservations?.find(r => r.item_id === item.id)?.name;
 
   const fail = (e: unknown) => toast.error((e as Error).message, { duration: LONG_TOAST });
 
@@ -102,7 +106,9 @@
   {:else}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {#each items as item (item.id)}
-        <ItemCard {item}>
+        {@const by = reservedBy(item)}
+        <ItemCard {item} reserved={!!by}>
+          {#if by}<Badge variant="secondary" class="mb-2">{t('shared.reservedBy', { name: by })}</Badge>{/if}
           <div class="flex gap-1">
             <Button variant="outline" size="sm" onclick={() => openDialog(item)}><PencilIcon /> {t('common.edit')}</Button>
             {#if item.url}

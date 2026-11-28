@@ -8,7 +8,13 @@ export interface User {
   /** What family see: the chosen name, else Auth0's if it isn't an email. */
   displayName: string | null;
 }
-export interface List { id: number; slug: string; title: string; description: string | null; created_at: string; item_count?: number }
+export interface List {
+  id: number; slug: string; title: string; description: string | null; created_at: string; item_count?: number;
+  /** Set once revealed and completed: reservations are shown to the owner. */
+  revealed_at: string | null;
+}
+/** Who reserved an item, on revealed lists. */
+export interface RevealedReservation { item_id: number; name: string }
 export interface Item {
   id: number; list_id: number; url: string | null; title: string;
   image_url: string | null; price: string | null; notes: string | null;
@@ -36,7 +42,7 @@ export interface ShareLink { id: number; kind: LinkKind; code: string; created_a
 /** Every list has exactly one link of each kind. */
 export type ListLinks = Record<LinkKind, ShareLink>;
 export interface SharedList {
-  list: Pick<List, 'id' | 'title' | 'description' | 'slug'>;
+  list: Pick<List, 'id' | 'title' | 'description' | 'slug' | 'revealed_at'>;
   /** True for owner links (and the logged-in owner): items can be added/edited/removed. */
   canEdit: boolean;
   ownerName: string | null;
@@ -74,13 +80,14 @@ export const api = {
 
   lists: () => request<List[]>('GET', '/lists'),
   createList: (title: string) => request<List>('POST', '/lists', { title }),
-  list: (id: number) => request<{ list: List; items: Item[]; links: ListLinks }>('GET', `/lists/${id}`),
+  list: (id: number) => request<{ list: List; items: Item[]; links: ListLinks; reservations: RevealedReservation[] | null }>('GET', `/lists/${id}`),
+  reveal: (id: number) => request<{ list: List; reservations: RevealedReservation[] }>('POST', `/lists/${id}/reveal`),
   updateList: (id: number, data: { title: string; description: string }) => request<List>('PATCH', `/lists/${id}`, data),
   deleteList: (id: number) => request<void>('DELETE', `/lists/${id}`),
 
   /** Other lists with unreserved items not already in this one. Hints at reservations: warn first. */
   rolloverCandidates: (listId: number) =>
-    request<{ id: number; title: string; created_at: string; items: Pick<Item, 'id' | 'title' | 'price' | 'image_url'>[] }[]>('GET', `/lists/${listId}/rollover`),
+    request<{ id: number; title: string; created_at: string; completed: boolean; items: Pick<Item, 'id' | 'title' | 'price' | 'image_url'>[] }[]>('GET', `/lists/${listId}/rollover`),
   rollOver: (listId: number, itemIds: number[]) => request<Item[]>('POST', `/lists/${listId}/rollover`, { items: itemIds }),
   resetLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links/${kind}/reset`),
 

@@ -9,7 +9,9 @@
   import { Skeleton } from '$lib/components/ui/skeleton';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import { toast } from 'svelte-sonner';
-  import { api, ApiError, shareUrl, type Item, type List, type ListLinks } from '$lib/api';
+  import { api, ApiError, shareUrl, type Item, type List, type ListLinks, type RevealedReservation } from '$lib/api';
+  import { Badge } from '$lib/components/ui/badge';
+  import EyeIcon from '@lucide/svelte/icons/eye';
   import { navigate } from '$lib/router.svelte';
   import { loginUrl } from '$lib/session.svelte';
   import ShareDialog from '$lib/components/ShareDialog.svelte';
@@ -26,6 +28,7 @@
   let items = $state<Item[]>([]);
   let links = $state<ListLinks | null>(null);
   let shareOpen = $state(false);
+  let reservations = $state<RevealedReservation[] | null>(null);
   let rolloverOpen = $state(false);
   // Roll over only makes sense if there are other lists to bring items from.
   let hasOtherLists = $state(false);
@@ -43,7 +46,7 @@
   let missing = $state(false);
 
   const load = () => api.list(Number(id))
-    .then(d => { list = d.list; items = d.items; links = d.links; })
+    .then(d => { list = d.list; items = d.items; links = d.links; reservations = d.reservations; })
     .catch(e => {
       if (e instanceof ApiError && e.status === 401) location.href = loginUrl();
       else missing = true;
@@ -60,6 +63,18 @@
     e.preventDefault();
     try { list = await api.updateList(list!.id, settings); settingsOpen = false; } catch (err) { fail(err); }
   }
+  /** Reveal and complete: permanent, so ask first. */
+  async function reveal() {
+    const ok = await ask({ title: t('editor.reveal.confirmTitle'), message: t('editor.reveal.confirm'), action: t('editor.reveal.action'), destructive: true });
+    if (!ok) return;
+    try {
+      const d = await api.reveal(list!.id);
+      list = d.list; reservations = d.reservations;
+      settingsOpen = false;
+      toast.success(t('editor.reveal.done'));
+    } catch (err) { fail(err); }
+  }
+
   async function deleteList() {
     if (!(await ask({ title: t('editor.confirmDeleteListTitle'), message: t('editor.confirmDeleteList'), action: t('editor.deleteList'), destructive: true }))) return;
     try { await api.deleteList(list!.id); navigate('/'); } catch (err) { fail(err); }
@@ -74,7 +89,10 @@
 {:else}
   <div class="mb-6 flex items-start justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight">{list.title}</h1>
+      <h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+        {list.title}
+        {#if list.revealed_at}<Badge variant="secondary">{t('lists.completed')}</Badge>{/if}
+      </h1>
       {#if list.description}<p class="text-muted-foreground">{list.description}</p>{/if}
     </div>
     <div class="flex shrink-0 gap-2">
@@ -103,7 +121,7 @@
         <span class="hidden text-sm font-medium text-primary sm:block">{t('rollover.prompt.action')} →</span>
       </button>
     {/if}
-    <EditableItems listId={list.id} bind:items />
+    <EditableItems listId={list.id} bind:items {reservations} />
   </div>
 
 
@@ -116,10 +134,17 @@
         <Dialog.Header><Dialog.Title>{t('editor.settingsTitle')}</Dialog.Title></Dialog.Header>
         <div class="grid gap-2"><Label for="s-title">{t('editor.name')}</Label><Input id="s-title" bind:value={settings.title} required /></div>
         <div class="grid gap-2"><Label for="s-desc">{t('editor.description')}</Label><Textarea id="s-desc" bind:value={settings.description} /></div>
-        <Dialog.Footer class="sm:justify-between">
+        <div class="flex justify-end"><Button type="submit">{t('common.save')}</Button></div>
+        {#if !list.revealed_at}
+          <div class="grid gap-2 rounded-lg border border-amber-500/40 p-3">
+            <p class="text-sm font-medium">{t('editor.reveal.title')}</p>
+            <p class="text-xs text-muted-foreground">{t('editor.reveal.detail')}</p>
+            <Button type="button" variant="outline" size="sm" class="justify-self-start" onclick={reveal}><EyeIcon /> {t('editor.reveal.button')}</Button>
+          </div>
+        {/if}
+        <div class="border-t pt-4">
           <Button type="button" variant="destructive" onclick={deleteList}>{t('editor.deleteList')}</Button>
-          <Button type="submit">{t('common.save')}</Button>
-        </Dialog.Footer>
+        </div>
       </form>
     </Dialog.Content>
   </Dialog.Root>

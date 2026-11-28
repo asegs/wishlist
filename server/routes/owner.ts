@@ -1,4 +1,5 @@
-// API for managing lists. Nothing in this file reads reservations: owners never see them.
+// API for managing lists. Owners never see reservations, except on lists they've chosen to
+// "reveal and complete", which is permanent.
 //
 // Two ways in:
 //   - logged in as the list's owner: everything
@@ -46,7 +47,21 @@ ownerRoutes.post('/lists', apiAuth, (req, res) => {
 ownerRoutes.get('/lists/:id', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
-  res.json({ list, items: db.itemsForList(list.id), links: db.listLinks(list.id) });
+  res.json({ list, items: db.itemsForList(list.id), links: db.listLinks(list.id), reservations: revealedReservations(list) });
+});
+
+/** Who reserved what, but only once the owner has revealed the list. Never emails or tokens. */
+export function revealedReservations(list: db.List) {
+  return list.revealed_at ? db.reservationsForList(list.id).map(r => ({ item_id: r.item_id, name: r.name })) : null;
+}
+
+/** Reveal and complete: permanently shows the owner who reserved what. Login only. */
+ownerRoutes.post('/lists/:id/reveal', apiAuth, (req, res) => {
+  const list = ownList(req.params.id, res);
+  if (!list) return notFound(res);
+  db.revealList(list.id);
+  const updated = db.getList(list.id)!;
+  res.json({ list: updated, reservations: revealedReservations(updated) });
 });
 
 ownerRoutes.patch('/lists/:id', apiAuth, (req, res) => {

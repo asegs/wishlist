@@ -4,6 +4,7 @@
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
   import { Skeleton } from '$lib/components/ui/skeleton';
+  import { Badge } from '$lib/components/ui/badge';
   import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
   import GiftIcon from '@lucide/svelte/icons/gift';
   import { toast } from 'svelte-sonner';
@@ -92,7 +93,10 @@
               <label class="flex cursor-pointer items-center gap-3 border-b bg-muted/40 px-3 py-2">
                 <input type="checkbox" class="size-4 accent-primary" checked={on === c.items.length}
                   use:indeterminate={on > 0 && on < c.items.length} onchange={() => toggleList(c)} />
-                <span class="flex-1 font-medium">{c.title}</span>
+                <span class="flex flex-1 items-center gap-2 font-medium">
+                  {c.title}
+                  {#if c.completed}<Badge variant="secondary">{t('lists.completed')}</Badge>{/if}
+                </span>
                 <span class="text-xs text-muted-foreground">{t('rollover.selectedOf', { selected: on, total: c.items.length })}</span>
               </label>
               <ul class="divide-y">

@@ -76,7 +76,7 @@
     <Alert.Root class="mb-6 border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
       <EyeOffIcon />
       <Alert.Title>{t('shared.mine.title')}</Alert.Title>
-      <Alert.Description class="text-current/80">{t('shared.mine.detail')}</Alert.Description>
+      <Alert.Description class="text-current/80">{data.list.revealed_at ? t('shared.mine.detailRevealed') : t('shared.mine.detail')}</Alert.Description>
     </Alert.Root>
   {:else if data.hidden}
     <Alert.Root class="mb-6">
@@ -87,7 +87,7 @@
   {/if}
 
   {#if data.canEdit}
-    <EditableItems listId={data.list.id} bind:items={data.items} editCode={code} />
+    <EditableItems listId={data.list.id} bind:items={data.items} editCode={code} reservations={data.reservations} />
   {:else if data.items.length === 0}
     <p class="py-10 text-center text-muted-foreground">{t('shared.empty')}</p>
   {:else}

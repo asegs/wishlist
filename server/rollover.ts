@@ -21,16 +21,18 @@ function rollable(sourceListId: number, existing: Set<string>) {
   return db.itemsForList(sourceListId).filter(i => !reserved.has(i.id) && !existing.has(itemKey(i)));
 }
 
-/** The owner's other lists that have something to roll over, newest first, with their items. */
+/** The owner's other lists that have something to roll over, with their items: completed
+ *  (revealed) lists first, then newest first. */
 export function candidates(ownerId: string, targetListId: number) {
   const existing = new Set(db.itemsForList(targetListId).map(itemKey));
   return db.listsForOwner(ownerId)
     .filter(l => l.id !== targetListId)
     .map(l => ({
-      id: l.id, title: l.title, created_at: l.created_at,
+      id: l.id, title: l.title, created_at: l.created_at, completed: !!l.revealed_at,
       items: rollable(l.id, existing).map(i => ({ id: i.id, title: i.title, price: i.price, image_url: i.image_url })),
     }))
-    .filter(l => l.items.length > 0);
+    .filter(l => l.items.length > 0)
+    .sort((a, b) => Number(b.completed) - Number(a.completed)); // stable: keeps newest-first within each group
 }
 
 /**

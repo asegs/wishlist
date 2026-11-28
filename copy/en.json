@@ -39,7 +39,8 @@
       "birthday": "Birthday {year}"
     },
     "suggested": "Suggested name: leave it empty to use it",
-    "namePlaceholder": "List name"
+    "namePlaceholder": "List name",
+    "completed": "Completed"
   },
   "editor": {
     "settings": "Settings",
@@ -48,7 +49,16 @@
     "description": "Description",
     "deleteList": "Delete list",
     "confirmDeleteList": "All its items and both links will be deleted. This can't be undone.",
-    "confirmDeleteListTitle": "Delete this list?"
+    "confirmDeleteListTitle": "Delete this list?",
+    "reveal": {
+      "title": "Reveal and complete",
+      "detail": "See who reserved what, for thank-you notes. This marks the list as completed, and can't be undone.",
+      "button": "Reveal who got what",
+      "confirmTitle": "Reveal who got what?",
+      "confirm": "You'll see every reservation on this list from now on, and it's marked as completed. This can't be undone.",
+      "action": "Reveal",
+      "done": "List completed"
+    }
   },
   "items": {
     "pasteLink": "Paste a product link",
@@ -109,7 +119,8 @@
     "list": "Wishlist",
     "mine": {
       "title": "This is your private link",
-      "detail": "You can edit your list here, and reservations stay hidden. Send family a family link instead."
+      "detail": "You can edit your list here, and reservations stay hidden. Send family a family link instead.",
+      "detailRevealed": "You can edit your list here. It's completed, so you can see who reserved what. Send family a family link instead."
     },
     "hidden": {
       "title": "No spoilers",

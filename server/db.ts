@@ -14,6 +14,8 @@ export interface User {
 export interface List {
   id: number; owner_id: string; slug: string; title: string;
   description: string | null; created_at: string;
+  /** Set once the owner chooses "Reveal and complete": from then on they see reservations. */
+  revealed_at: string | null;
 }
 /** family: can see reservations and reserve. owner: never shows reservations, can edit items. */
 export type LinkKind = 'family' | 'owner';
@@ -87,6 +89,7 @@ const migrations = [
   `ALTER TABLE items ADD COLUMN fetch_status TEXT;`,
   `ALTER TABLE items ADD COLUMN fetch_info TEXT;`,
   `ALTER TABLE users ADD COLUMN display_name TEXT;`,
+  `ALTER TABLE lists ADD COLUMN revealed_at TEXT;`,
 ];
 
 const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
@@ -148,6 +151,9 @@ export function createList(ownerId: string, title: string, description: string |
 export function updateList(id: number, title: string, description: string | null) {
   run('UPDATE lists SET title = ?, slug = ?, description = ? WHERE id = ?', title, slugify(title), description, id);
 }
+/** Permanent: there's no un-reveal. */
+export const revealList = (id: number) =>
+  run("UPDATE lists SET revealed_at = COALESCE(revealed_at, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) WHERE id = ?", id);
 export const deleteList = (id: number) => run('DELETE FROM lists WHERE id = ?', id);
 
 // ---- share links ----
