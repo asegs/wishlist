@@ -38,7 +38,8 @@
       "christmas": "Christmas {year}",
       "birthday": "Birthday {year}"
     },
-    "suggested": "Suggested name: leave it empty to use it"
+    "suggested": "Suggested name: leave it empty to use it",
+    "namePlaceholder": "List name"
   },
   "editor": {
     "settings": "Settings",
@@ -223,16 +224,22 @@
     "warnDetail": "This copies items nobody reserved from your other lists into this one. Seeing what's left over may reveal what people got for you.",
     "continue": "Continue",
     "pickTitle": "Roll over from…",
-    "pickDetail": "Only items nobody reserved, and that aren't already in this list, are copied. Your other lists stay as they are.",
-    "listCount": {
-      "one": "{count} item",
-      "other": "{count} items"
-    },
+    "pickDetail": "Pick what to bring over. Only items nobody reserved, and that aren't already in this list, are shown. Your other lists stay as they are.",
     "none": "Nothing to roll over. Everything left on your other lists is already here.",
-    "submit": "Roll over",
+    "submit": {
+      "one": "Roll over {count} item",
+      "other": "Roll over {count} items"
+    },
     "done": {
       "one": "Rolled over {count} item",
       "other": "Rolled over {count} items"
-    }
+    },
+    "short": "Roll over",
+    "prompt": {
+      "title": "Starting fresh?",
+      "detail": "Bring over anything from your other lists that nobody got you.",
+      "action": "Roll over items"
+    },
+    "selectedOf": "{selected} of {total}"
   }
 }

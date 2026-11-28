@@ -13,7 +13,7 @@ Reservations are always hidden while you're logged in as the owner. The refresh 
 
 ## Rolling over items
 
-If you have more than one list, a roll-over icon (a clock with an arrow) next to Share copies items **nobody reserved** from your other lists into this one. Because seeing what's left over can hint at what people got you, it warns first, and only then shows which lists have anything to bring over. Lists where everything was reserved, or whose leftovers are already here, are left out. Items count as already here if they link to the same page (tracking parameters ignored) or, without a link, have the same name. The old lists aren't changed. Logic: `server/rollover.ts`.
+If you have more than one list, the **Roll over** button next to Share (and a prompt on empty lists) copies items **nobody reserved** from your other lists into this one. You tick the lists and the individual items to bring over. Because seeing what's left over can hint at what people got you, it warns first, and only then shows which lists have anything to bring over. Lists where everything was reserved, or whose leftovers are already here, are left out. Items count as already here if they link to the same page (tracking parameters ignored) or, without a link, have the same name. The old lists aren't changed. Logic: `server/rollover.ts`.
 
 ## Stack
 

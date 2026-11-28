@@ -78,8 +78,8 @@ export const api = {
 
   /** Other lists with unreserved items not already in this one. Hints at reservations: warn first. */
   rolloverCandidates: (listId: number) =>
-    request<{ id: number; title: string; created_at: string; count: number }[]>('GET', `/lists/${listId}/rollover`),
-  rollOver: (listId: number, from: number[]) => request<Item[]>('POST', `/lists/${listId}/rollover`, { from }),
+    request<{ id: number; title: string; created_at: string; items: Pick<Item, 'id' | 'title' | 'price' | 'image_url'>[] }[]>('GET', `/lists/${listId}/rollover`),
+  rollOver: (listId: number, itemIds: number[]) => request<Item[]>('POST', `/lists/${listId}/rollover`, { items: itemIds }),
   resetLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links/${kind}/reset`),
 
   addItem: (listId: number, data: ItemInput, editCode?: string) =>

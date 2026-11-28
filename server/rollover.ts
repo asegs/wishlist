@@ -20,24 +20,31 @@ function rollable(sourceListId: number, existing: Set<string>) {
   return db.itemsForList(sourceListId).filter(i => !reserved.has(i.id) && !existing.has(itemKey(i)));
 }
 
-/** The owner's other lists that have something to roll over, newest first, with counts. */
+/** The owner's other lists that have something to roll over, newest first, with their items. */
 export function candidates(ownerId: string, targetListId: number) {
   const existing = new Set(db.itemsForList(targetListId).map(itemKey));
   return db.listsForOwner(ownerId)
     .filter(l => l.id !== targetListId)
-    .map(l => ({ id: l.id, title: l.title, created_at: l.created_at, count: rollable(l.id, existing).length }))
-    .filter(l => l.count > 0);
+    .map(l => ({
+      id: l.id, title: l.title, created_at: l.created_at,
+      items: rollable(l.id, existing).map(i => ({ id: i.id, title: i.title, price: i.price, image_url: i.image_url })),
+    }))
+    .filter(l => l.items.length > 0);
 }
 
-/** Copy unreserved, not-yet-present items from the given lists into the target. Returns the copies. */
-export function rollOver(ownerId: string, targetListId: number, sourceListIds: number[]): db.Item[] {
-  const owned = new Set(db.listsForOwner(ownerId).map(l => l.id));
+/**
+ * Copy the chosen items into the target. Each must be on another of the owner's lists, unreserved,
+ * and not already in the target; anything else is skipped. Returns the copies.
+ */
+export function rollOver(ownerId: string, targetListId: number, itemIds: number[]): db.Item[] {
+  const wanted = new Set(itemIds);
   const seen = new Set(db.itemsForList(targetListId).map(itemKey));
   const created: db.Item[] = [];
-  for (const sourceId of sourceListIds) {
-    if (sourceId === targetListId || !owned.has(sourceId)) continue;
-    for (const item of rollable(sourceId, seen)) {
-      seen.add(itemKey(item)); // also skips the same item appearing in two old lists
+  for (const list of db.listsForOwner(ownerId)) {
+    if (list.id === targetListId) continue;
+    for (const item of rollable(list.id, seen)) {
+      if (!wanted.has(item.id)) continue;
+      seen.add(itemKey(item)); // also skips the same item picked from two old lists
       created.push(db.createItem(targetListId, {
         url: item.url, title: item.title, image_url: item.image_url, price: item.price, notes: item.notes,
       }));

@@ -29,7 +29,9 @@
   async function create(e: SubmitEvent) {
     e.preventDefault();
     try {
-      const list = await api.createList(title.trim() || suggestion);
+      const name = title.trim() || suggestion;
+      if (!name) return;
+      const list = await api.createList(name);
       navigate(`/lists/${list.id}`);
     } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
@@ -54,11 +56,12 @@
     </div>
     <form onsubmit={create} class="flex w-full gap-2 sm:w-auto">
       <div class="relative flex-1 sm:w-64 sm:flex-none">
-        {#if !title}
+        {#if !title && suggestion}
           <LightbulbIcon class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-amber-500"
             aria-label={t('lists.suggested')} />
         {/if}
-        <Input bind:value={title} placeholder={suggestion} title={t('lists.suggested')} class={title ? '' : 'pl-8'} />
+        <Input bind:value={title} placeholder={suggestion ?? t('lists.namePlaceholder')} required={!suggestion}
+          title={suggestion ? t('lists.suggested') : undefined} class={title || !suggestion ? '' : 'pl-8'} />
       </div>
       <Button type="submit"><PlusIcon /> {t('lists.newList')}</Button>
     </form>

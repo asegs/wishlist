@@ -14,7 +14,7 @@
   import { loginUrl } from '$lib/session.svelte';
   import ShareDialog from '$lib/components/ShareDialog.svelte';
   import ShareIcon from '@lucide/svelte/icons/share-2';
-  import HistoryIcon from '@lucide/svelte/icons/history';
+  import ImportIcon from '@lucide/svelte/icons/import';
   import RolloverDialog from '$lib/components/RolloverDialog.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
@@ -78,8 +78,8 @@
     </div>
     <div class="flex shrink-0 gap-2">
       {#if hasOtherLists}
-        <Button variant="outline" size="icon-sm" onclick={() => (rolloverOpen = true)} aria-label={t('rollover.button')} title={t('rollover.button')}>
-          <HistoryIcon />
+        <Button variant="outline" size="sm" onclick={() => (rolloverOpen = true)} title={t('rollover.button')}>
+          <ImportIcon /> {t('rollover.short')}
         </Button>
       {/if}
       <Button size="sm" onclick={share}><ShareIcon /> {t('share.button')}</Button>
@@ -89,6 +89,19 @@
 
   <div class="grid gap-6">
 
+    {#if hasOtherLists && items.length === 0}
+      <button onclick={() => (rolloverOpen = true)}
+        class="group flex items-center gap-4 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-5 text-left transition-colors hover:border-primary hover:bg-primary/10">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:scale-110">
+          <ImportIcon class="size-5" />
+        </span>
+        <span class="flex-1">
+          <span class="block font-medium">{t('rollover.prompt.title')}</span>
+          <span class="block text-sm text-muted-foreground">{t('rollover.prompt.detail')}</span>
+        </span>
+        <span class="hidden text-sm font-medium text-primary sm:block">{t('rollover.prompt.action')} →</span>
+      </button>
+    {/if}
     <EditableItems listId={list.id} bind:items />
   </div>
 

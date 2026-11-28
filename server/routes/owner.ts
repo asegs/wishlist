@@ -78,8 +78,8 @@ ownerRoutes.get('/lists/:id/rollover', apiAuth, (req, res) => {
 ownerRoutes.post('/lists/:id/rollover', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
-  const from = Array.isArray(req.body?.from) ? req.body.from.map(Number).filter(Number.isInteger) : [];
-  res.status(201).json(rollover.rollOver(currentUser(res)!.id, list.id, from));
+  const ids = Array.isArray(req.body?.items) ? req.body.items.map(Number).filter(Number.isInteger) : [];
+  res.status(201).json(rollover.rollOver(currentUser(res)!.id, list.id, ids));
 });
 
 // ---- share links: each list has exactly one of each kind, made with the list ----
