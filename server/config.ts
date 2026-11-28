@@ -14,6 +14,11 @@ export const config = {
     clientSecret: required('AUTH0_CLIENT_SECRET'),
     issuerBaseUrl: required('AUTH0_ISSUER_BASE_URL'),
   },
+  lookup: {
+    zenrowsApiKey: process.env.ZENROWS_API_KEY || undefined,
+    zenrowsProxyCountry: process.env.ZENROWS_PROXY_COUNTRY || undefined, // e.g. "us": prices as seen there
+    zyteApiKey: process.env.ZYTE_API_KEY || undefined,
+  },
   email: {
     resendApiKey: process.env.RESEND_API_KEY || undefined,
     from: process.env.EMAIL_FROM ?? 'Wishlist <wishlist@example.com>',

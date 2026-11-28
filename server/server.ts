@@ -7,6 +7,7 @@ import { config } from './config.ts';
 import { upsertUser } from './db.ts';
 import { ownerRoutes } from './routes/owner.ts';
 import { sharedRoutes } from './routes/shared.ts';
+import { resumePendingLookups } from './jobs.ts';
 
 const app = express();
 app.set('trust proxy', true); // behind Caddy/nginx: lets secure cookies work
@@ -58,4 +59,8 @@ if (existsSync(dist)) {
   app.get('/', (_req, res) => res.send('Frontend not built: run `npm run build`, or use the Vite dev server on :5173.'));
 }
 
-app.listen(config.port, () => console.log(`Wishlist listening on :${config.port} (${config.baseUrl})`));
+app.listen(config.port, () => {
+  const lookup = [config.lookup.zenrowsApiKey && 'ZenRows', config.lookup.zyteApiKey && 'Zyte'].filter(Boolean).join(' + ') || 'direct fetch only';
+  console.log(`Wishlist listening on :${config.port} (${config.baseUrl}); product lookup: ${lookup}`);
+  resumePendingLookups();
+});

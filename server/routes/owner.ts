@@ -6,7 +6,7 @@
 //     list only. Renaming/deleting the list and managing links always need a login.
 import { Router, type Request, type Response } from 'express';
 import * as db from '../db.ts';
-import { scrape, type Scraped } from '../scrape.ts';
+import { lookupInBackground, placeholderTitle } from '../jobs.ts';
 import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
 
 export const ownerRoutes = Router();
@@ -79,29 +79,30 @@ ownerRoutes.delete('/links/:id', apiAuth, (req, res) => {
 
 // ---- items ----
 
-async function tryScrape(url: string | null): Promise<Scraped> {
-  if (!url) return {};
-  try { return await scrape(url); } catch (err) { console.warn(`[scrape] ${url}: ${err}`); return {}; }
-}
-
-/** Scrape the link (if any); anything filled in by the user wins over scraped values. */
-async function itemFromBody(req: Request): Promise<db.ItemFields> {
-  const url = urlField(req, 'url');
-  const scraped = await tryScrape(url);
-  return {
-    url,
-    title: field(req, 'title', 300) ?? scraped.title?.slice(0, 300) ?? (url ? new URL(url).hostname : 'Untitled'),
-    price: field(req, 'price', 50) ?? scraped.price ?? null,
-    image_url: urlField(req, 'image_url') ?? scraped.imageUrl ?? null,
-    notes: field(req, 'notes'),
-  };
-}
-
-ownerRoutes.post('/lists/:id/items', async (req, res) => {
+ownerRoutes.post('/lists/:id/items', (req, res) => {
   const list = editableList(req.params.id, req, res);
   if (!list) return notFound(res);
-  if (!urlField(req, 'url') && !field(req, 'title')) return res.status(400).json({ error: 'Add a link or a name' });
-  res.status(201).json(db.createItem(list.id, await itemFromBody(req)));
+  const url = urlField(req, 'url');
+  const title = field(req, 'title', 300);
+  if (!url && !title) return res.status(400).json({ error: 'Add a link or a name' });
+
+  // Save straight away with what we know; the details are looked up in the background.
+  const autoTitle = url ? placeholderTitle(url) : undefined;
+  const item = db.createItem(list.id, {
+    url,
+    title: title ?? autoTitle ?? 'Untitled',
+    price: field(req, 'price', 50),
+    image_url: urlField(req, 'image_url'),
+    notes: field(req, 'notes'),
+  });
+  if (url) lookupInBackground({ itemId: item.id, mode: 'add', placeholderTitle: title ? undefined : autoTitle });
+  res.status(201).json(db.getItem(item.id));
+});
+
+ownerRoutes.get('/items/:id', (req, res) => {
+  const item = editableItem(req.params.id, req, res);
+  if (!item) return notFound(res);
+  res.json(item);
 });
 
 ownerRoutes.patch('/items/:id', (req, res) => {
@@ -117,16 +118,10 @@ ownerRoutes.patch('/items/:id', (req, res) => {
   res.json(db.getItem(item.id));
 });
 
-ownerRoutes.post('/items/:id/refresh', async (req, res) => {
+ownerRoutes.post('/items/:id/refresh', (req, res) => {
   const item = editableItem(req.params.id, req, res);
   if (!item) return notFound(res);
-  const s = await tryScrape(item.url);
-  db.updateItem(item.id, {
-    ...item,
-    title: s.title?.slice(0, 300) ?? item.title,
-    price: s.price ?? item.price,
-    image_url: s.imageUrl ?? item.image_url,
-  });
+  if (item.url) lookupInBackground({ itemId: item.id, mode: 'refresh' });
   res.json(db.getItem(item.id));
 });
 

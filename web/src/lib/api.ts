@@ -1,10 +1,12 @@
 // Typed wrapper around the Express JSON API (see server/routes).
 
 export interface User { id: string; email: string | null; name: string | null }
-export interface List { id: number; slug: string; title: string; description: string | null; item_count?: number }
+export interface List { id: number; slug: string; title: string; description: string | null; created_at: string; item_count?: number }
 export interface Item {
   id: number; list_id: number; url: string | null; title: string;
   image_url: string | null; price: string | null; notes: string | null;
+  /** pending: details are being looked up in the background. */
+  fetch_status: 'pending' | 'done' | 'incomplete' | null;
 }
 export type ItemInput = Partial<Pick<Item, 'url' | 'title' | 'image_url' | 'price' | 'notes'>>;
 export type LinkKind = 'family' | 'owner';
@@ -58,6 +60,7 @@ export const api = {
     request<Item>('POST', `/lists/${listId}/items`, data, editCode),
   updateItem: (id: number, data: ItemInput, editCode?: string) =>
     request<Item>('PATCH', `/items/${id}`, data, editCode),
+  getItem: (id: number, editCode?: string) => request<Item>('GET', `/items/${id}`, undefined, editCode),
   refreshItem: (id: number, editCode?: string) => request<Item>('POST', `/items/${id}/refresh`, undefined, editCode),
   deleteItem: (id: number, editCode?: string) => request<void>('DELETE', `/items/${id}`, undefined, editCode),
 

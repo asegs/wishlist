@@ -19,7 +19,7 @@ Reservations are always hidden while you're logged in as the owner. You can make
 | Database | SQLite through Node's built-in `node:sqlite`: one file, no native modules |
 | Auth | Auth0 via `express-openid-connect` (`/login`, `/signup`, `/logout`, `/callback`) |
 | Email | Resend. Without `RESEND_API_KEY`, emails are printed to the console |
-| Scraping | `fetch` + `cheerio`, reading JSON-LD `Product` data, then OpenGraph tags, then `<title>` |
+| Product lookup | ZenRows Extract, with gaps filled from the page HTML it returns; Zyte in the background for anything still missing. With no keys, a plain `fetch` + `cheerio`. See `server/lookup.ts` |
 | `web/` | Svelte 5 + Vite (no SvelteKit) + shadcn-svelte + Tailwind v4, built to `web/dist` and served by Express |
 
 ## Auth0 setup
@@ -141,7 +141,7 @@ To change the schema, append a new SQL string to `migrations` in `server/db.ts`.
 
 ## Known gaps / ideas for later passes
 
-- Some large shops (Amazon, LEGO) block scrapers. The item is saved anyway and can be edited by hand.
+- A few shops (Lowe's, Best Buy at times) defeat both ZenRows and Zyte, and Target hides some prices. The item keeps the name from its link and the card says what's missing.
 - Scraping fetches any URL a logged-in user gives it. That's fine for family use, but add private-IP blocking before opening sign-ups to strangers.
 - No item reordering, quantities, or "bought" versus "reserved" yet.
 - Reservers aren't told when an item they reserved is deleted.

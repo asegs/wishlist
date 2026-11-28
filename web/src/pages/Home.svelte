@@ -8,9 +8,12 @@
   import { api, type List } from '$lib/api';
   import { navigate } from '$lib/router.svelte';
   import { loginUrl, session } from '$lib/session.svelte';
+  import { suggestListName } from '$lib/suggest';
 
   let lists = $state<List[] | null>(null);
   let title = $state('');
+  // Shown as the placeholder, and used if you create a list without typing a name.
+  const suggestion = $derived(suggestListName(lists ?? []));
 
   $effect(() => {
     if (session.user) api.lists().then(l => (lists = l)).catch(e => toast.error(e.message));
@@ -19,7 +22,7 @@
   async function create(e: SubmitEvent) {
     e.preventDefault();
     try {
-      const list = await api.createList(title);
+      const list = await api.createList(title.trim() || suggestion);
       navigate(`/lists/${list.id}`);
     } catch (err) { toast.error((err as Error).message); }
   }
@@ -46,7 +49,7 @@
       <p class="text-muted-foreground">Hi {session.user.name ?? 'there'} 👋</p>
     </div>
     <form onsubmit={create} class="flex w-full gap-2 sm:w-auto">
-      <Input bind:value={title} placeholder="e.g. Christmas 2026" required class="sm:w-64" />
+      <Input bind:value={title} placeholder={suggestion} class="sm:w-64" />
       <Button type="submit"><PlusIcon /> New list</Button>
     </form>
   </div>

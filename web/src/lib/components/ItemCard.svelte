@@ -3,13 +3,21 @@
   import * as Card from '$lib/components/ui/card';
   import GiftIcon from '@lucide/svelte/icons/gift';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+  import LoaderIcon from '@lucide/svelte/icons/loader-2';
   import type { Item } from '$lib/api';
 
   let { item, muted = false, children }: { item: Item; muted?: boolean; children?: Snippet } = $props();
 </script>
 
 <Card.Root class="gap-0 overflow-hidden py-0 transition-opacity {muted ? 'opacity-60' : ''}">
-  <div class="flex aspect-square items-center justify-center border-b bg-white">
+  <div class="relative flex aspect-square items-center justify-center border-b bg-white">
+    {#if item.fetch_status === 'pending'}
+      <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/80 p-4 text-center backdrop-blur-[1px]">
+        <LoaderIcon class="size-6 animate-spin text-muted-foreground" />
+        <p class="text-sm font-medium">Fetching details…</p>
+        <p class="text-xs text-muted-foreground">Some shops are slow. Check back in a minute.</p>
+      </div>
+    {/if}
     {#if item.image_url}
       <img src={item.image_url} alt="" loading="lazy" referrerpolicy="no-referrer" class="size-full object-contain p-4" />
     {:else}

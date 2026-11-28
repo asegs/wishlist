@@ -15,7 +15,10 @@ export interface ShareLink { id: number; list_id: number; kind: LinkKind; code: 
 export interface Item {
   id: number; list_id: number; url: string | null; title: string;
   image_url: string | null; price: string | null; notes: string | null; created_at: string;
+  /** pending: lookup running; done: found name, price and photo; incomplete: some are missing. */
+  fetch_status: FetchStatus | null;
 }
+export type FetchStatus = 'pending' | 'done' | 'incomplete';
 export interface Reservation {
   id: number; item_id: number; name: string; email: string | null;
   visitor_id: string; token: string; created_at: string;
@@ -73,6 +76,7 @@ const migrations = [
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
   `,
+  `ALTER TABLE items ADD COLUMN fetch_status TEXT;`,
 ];
 
 const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
@@ -150,6 +154,9 @@ export function updateItem(id: number, f: ItemFields) {
     f.url, f.title, f.image_url, f.price, f.notes, id);
 }
 export const deleteItem = (id: number) => run('DELETE FROM items WHERE id = ?', id);
+export const setFetchStatus = (id: number, status: FetchStatus | null) =>
+  run('UPDATE items SET fetch_status = ? WHERE id = ?', status, id);
+export const pendingItems = () => all<Item>("SELECT * FROM items WHERE fetch_status = 'pending'");
 
 // ---- reservations ----
 export const reservationsForList = (listId: number) => all<Reservation>(

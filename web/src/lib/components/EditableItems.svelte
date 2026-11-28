@@ -19,6 +19,25 @@
   } = $props();
 
   const fail = (e: unknown) => toast.error((e as Error).message);
+
+  // Details are looked up in the background: poll items until their lookup finishes.
+  $effect(() => {
+    const pending = items.filter(i => i.fetch_status === 'pending');
+    if (!pending.length) return;
+    const timer = setTimeout(async () => {
+      for (const p of pending) {
+        try {
+          const updated = await api.getItem(p.id, editCode);
+          if (updated.fetch_status === 'incomplete') {
+            const gaps = [!updated.price && 'price', !updated.image_url && 'photo'].filter(Boolean).join(' or ');
+            toast.info(`Couldn't find the ${gaps} for "${updated.title}". Edit it to add your own.`);
+          }
+          replace(updated);
+        } catch { /* deleted, or offline: try again next tick */ }
+      }
+    }, 4000);
+    return () => clearTimeout(timer);
+  });
   const replace = (updated: Item) => { items = items.map(i => (i.id === updated.id ? updated : i)); };
 
   // ---- add by link ----
@@ -48,8 +67,7 @@
   async function refresh(item: Item) {
     refreshing = item.id;
     try {
-      replace(await api.refreshItem(item.id, editCode));
-      toast.success('Details re-fetched');
+      replace(await api.refreshItem(item.id, editCode)); // comes back 'pending'; polling picks up the result
     } catch (err) { fail(err); } finally { refreshing = null; }
   }
 
