@@ -4,10 +4,11 @@ import { auth } from 'express-openid-connect';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.ts';
-import { upsertUser } from './db.ts';
+import { displayName, getUser, setDisplayName, upsertUser } from './db.ts';
 import { ownerRoutes } from './routes/owner.ts';
 import { sharedRoutes } from './routes/shared.ts';
 import { resumePendingLookups } from './jobs.ts';
+import { t } from './copy.ts';
 
 const app = express();
 app.set('trust proxy', true); // behind Caddy/nginx: lets secure cookies work
@@ -38,17 +39,28 @@ app.get('/signup', (req, res) =>
 app.use((req, res, next) => {
   const u = req.oidc.user;
   if (u?.sub) {
-    res.locals.user = { id: u.sub, email: u.email ?? null, name: u.given_name ?? u.name ?? u.nickname ?? null };
-    upsertUser(res.locals.user);
+    upsertUser({ id: u.sub, email: u.email ?? null, name: u.given_name ?? u.name ?? u.nickname ?? null });
+    res.locals.user = getUser(u.sub);
   }
   next();
 });
 
 // ---- JSON API ----
-app.get('/api/me', (_req, res) => res.json(res.locals.user ?? null));
+app.get('/api/me', (_req, res) => {
+  const u = res.locals.user;
+  res.json(u ? { ...u, displayName: displayName(u) } : null);
+});
+app.patch('/api/me', (req, res) => {
+  if (!res.locals.user) return res.status(401).json({ error: t('errors.logInFirst') });
+  const name = typeof req.body?.display_name === 'string' ? req.body.display_name.trim().slice(0, 60) : '';
+  if (!name) return res.status(400).json({ error: t('errors.nameNeeded') });
+  setDisplayName(res.locals.user.id, name);
+  const u = getUser(res.locals.user.id)!;
+  res.json({ ...u, displayName: displayName(u) });
+});
 app.use('/api', sharedRoutes);
 app.use('/api', ownerRoutes);
-app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+app.use('/api', (_req, res) => res.status(404).json({ error: t('errors.notFound') }));
 
 // ---- Svelte app (built into web/dist) ----
 const dist = fileURLToPath(new URL('../web/dist', import.meta.url));

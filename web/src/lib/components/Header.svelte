@@ -3,6 +3,10 @@
   import { Button } from '$lib/components/ui/button';
   import GiftIcon from '@lucide/svelte/icons/gift';
   import { loginUrl, session } from '$lib/session.svelte';
+  import NameDialog from './NameDialog.svelte';
+  import UserIcon from '@lucide/svelte/icons/user';
+
+  let nameOpen = $state(false);
 </script>
 
 <header class="border-b bg-background">
@@ -11,6 +15,9 @@
     {#if session.loaded}
       <nav class="flex items-center gap-2">
         {#if session.user}
+          <Button variant="ghost" size="sm" onclick={() => (nameOpen = true)} title={t('profile.edit')}>
+            <UserIcon /> {session.user.displayName ?? t('profile.yourName')}
+          </Button>
           <Button href="/" variant="ghost" size="sm">{t('nav.myLists')}</Button>
           <Button href="/logout" variant="outline" size="sm">{t('nav.logOut')}</Button>
         {:else}
@@ -21,3 +28,5 @@
     {/if}
   </div>
 </header>
+
+<NameDialog bind:open={nameOpen} />

@@ -1,6 +1,13 @@
+import { t } from './copy';
+
 // Typed wrapper around the Express JSON API (see server/routes).
 
-export interface User { id: string; email: string | null; name: string | null }
+export interface User {
+  id: string; email: string | null; name: string | null;
+  display_name: string | null;
+  /** What family see: the chosen name, else Auth0's if it isn't an email. */
+  displayName: string | null;
+}
 export interface List { id: number; slug: string; title: string; description: string | null; created_at: string; item_count?: number }
 export interface Item {
   id: number; list_id: number; url: string | null; title: string;
@@ -52,13 +59,14 @@ async function request<T>(method: string, path: string, body?: unknown, editCode
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`);
+    throw new ApiError(res.status, data.error ?? t('errors.requestFailed', { status: res.status }));
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
 export const api = {
   me: () => request<User | null>('GET', '/me'),
+  setDisplayName: (display_name: string) => request<User>('PATCH', '/me', { display_name }),
 
   lists: () => request<List[]>('GET', '/lists'),
   createList: (title: string) => request<List>('POST', '/lists', { title }),

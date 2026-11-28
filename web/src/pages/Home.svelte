@@ -10,6 +10,10 @@
   import { navigate } from '$lib/router.svelte';
   import { loginUrl, session } from '$lib/session.svelte';
   import { suggestListName } from '$lib/suggest';
+  import NameDialog from '$lib/components/NameDialog.svelte';
+  import UserIcon from '@lucide/svelte/icons/user';
+
+  let nameOpen = $state(false);
 
   let lists = $state<List[] | null>(null);
   let title = $state('');
@@ -44,13 +48,23 @@
   <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold tracking-tight">{t('lists.title')}</h1>
-      <p class="text-muted-foreground">{session.user.name ? t('lists.greeting', { name: session.user.name }) : t('lists.greetingNoName')}</p>
+      <p class="text-muted-foreground">{session.user.displayName ? t('lists.greeting', { name: session.user.displayName }) : t('lists.greetingNoName')}</p>
     </div>
     <form onsubmit={create} class="flex w-full gap-2 sm:w-auto">
       <Input bind:value={title} placeholder={suggestion} class="sm:w-64" />
       <Button type="submit"><PlusIcon /> {t('lists.newList')}</Button>
     </form>
   </div>
+
+  {#if !session.user.displayName}
+    <Card.Root class="mb-6 border-primary/30">
+      <Card.Header>
+        <Card.Title class="flex items-center gap-2"><UserIcon class="size-4" /> {t('profile.prompt.title')}</Card.Title>
+        <Card.Description>{t('profile.prompt.detail')}</Card.Description>
+        <Card.Action><Button size="sm" onclick={() => (nameOpen = true)}>{t('profile.yourName')}</Button></Card.Action>
+      </Card.Header>
+    </Card.Root>
+  {/if}
 
   {#if lists === null}
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -73,3 +87,5 @@
     </div>
   {/if}
 {/if}
+
+<NameDialog bind:open={nameOpen} />

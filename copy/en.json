@@ -157,5 +157,38 @@
       "price": "price",
       "imageUrl": "photo"
     }
+  },
+  "profile": {
+    "yourName": "Your name",
+    "nameDetail": "This is what family see on your lists, like “{example}”.",
+    "namePlaceholder": "e.g. Aaron",
+    "prompt": {
+      "title": "What should family call you?",
+      "detail": "Your lists will show this name instead of your email."
+    },
+    "saved": "Name saved",
+    "edit": "Change your name",
+    "exampleName": "Aaron"
+  },
+  "errors": {
+    "notFound": "That doesn't exist, or the link was revoked.",
+    "logInFirst": "Log in first.",
+    "listNeedsName": "Give the list a name.",
+    "itemNeedsLinkOrName": "Add a link or a name.",
+    "badLinkKind": "Unknown link type.",
+    "cantReserveHere": "You can't reserve items on this link.",
+    "enterYourName": "Enter your name.",
+    "alreadyReserved": "Someone has already reserved this.",
+    "nameNeeded": "Enter a name.",
+    "requestFailed": "Something went wrong ({status}). Try again."
+  },
+  "email": {
+    "reservation": {
+      "subject": "You reserved “{item}”",
+      "greeting": "Hi {name},",
+      "body": "You reserved “{item}” on the wishlist “{list}”.",
+      "cancelPrompt": "Changed your mind?",
+      "cancelLink": "Cancel your reservation"
+    }
   }
 }

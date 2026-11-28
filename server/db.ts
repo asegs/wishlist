@@ -4,7 +4,13 @@ import { dirname } from 'node:path';
 import { randomBytes, randomInt } from 'node:crypto';
 import { config } from './config.ts';
 
-export interface User { id: string; email: string | null; name: string | null }
+export interface User {
+  id: string; email: string | null;
+  /** From Auth0; for email/password sign-ups this is often the email address. */
+  name: string | null;
+  /** Set by the user in the app; what family see. */
+  display_name?: string | null;
+}
 export interface List {
   id: number; owner_id: string; slug: string; title: string;
   description: string | null; created_at: string;
@@ -80,6 +86,7 @@ const migrations = [
   `,
   `ALTER TABLE items ADD COLUMN fetch_status TEXT;`,
   `ALTER TABLE items ADD COLUMN fetch_info TEXT;`,
+  `ALTER TABLE users ADD COLUMN display_name TEXT;`,
 ];
 
 const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
@@ -118,6 +125,13 @@ export function upsertUser(u: User) {
        ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = excluded.name`, u.id, u.email, u.name);
 }
 export const getUser = (id: string) => one<User>('SELECT * FROM users WHERE id = ?', id);
+export const setDisplayName = (id: string, name: string) => run('UPDATE users SET display_name = ? WHERE id = ?', name, id);
+
+/** The name to show other people: their chosen name, else Auth0's, but never an email address. */
+export function displayName(u: User): string | null {
+  if (u.display_name?.trim()) return u.display_name.trim();
+  return u.name && !u.name.includes('@') ? u.name : null;
+}
 
 // ---- lists ----
 export const listsForOwner = (ownerId: string) => all<List & { item_count: number }>(

@@ -3,6 +3,7 @@ FROM node:26-alpine AS web
 WORKDIR /app/web
 COPY web/package*.json ./
 RUN npm ci
+COPY copy /app/copy
 COPY web ./
 RUN npm run build
 
@@ -13,6 +14,7 @@ ENV NODE_ENV=production DATABASE_PATH=/data/wishlist.db PORT=3000
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY server ./server
+COPY copy ./copy
 COPY --from=web /app/web/dist ./web/dist
 RUN mkdir /data && chown node:node /data
 USER node

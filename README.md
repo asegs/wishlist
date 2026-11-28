@@ -137,7 +137,7 @@ web/src/
 
 ### Changing the wording
 
-Every piece of text in the web app is in `web/src/copy/en.json`, grouped by screen:
+Every piece of text people see is in `copy/en.json` at the top of the repo, grouped by screen. The web app and the server (error messages, emails) both read it:
 
 ```json
 "share": {
@@ -145,7 +145,7 @@ Every piece of text in the web app is in `web/src/copy/en.json`, grouped by scre
 }
 ```
 
-Components use `t('share.family.title')`. `{name}`-style placeholders are filled in, and keys with `one`/`other` children are plurals (`tn('lists.itemCount', 3)`). Keys are type-checked, so a missing or mistyped key fails `npm run check` and the build. New features add their text to the same file in the same commit, so there's nothing to merge or keep in sync. The email and server error messages are still in `server/`.
+Components use `t('share.family.title')`. `{name}`-style placeholders are filled in, and keys with `one`/`other` children are plurals (`tn('lists.itemCount', 3)`). Keys are type-checked, so a missing or mistyped key fails `npm run check` and the build. New features add their text to the same file in the same commit, so there's nothing to merge or keep in sync. Only developer-facing text (console logs, the lookup debug notes) stays in code.
 
 To add a shadcn component: `cd web && npx shadcn-svelte@latest add <name>`.
 

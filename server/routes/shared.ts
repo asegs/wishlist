@@ -4,6 +4,7 @@ import * as db from '../db.ts';
 import { config } from '../config.ts';
 import { sendEmail, escapeHtml } from '../email.ts';
 import { currentUser, field, notFound } from './util.ts';
+import { t } from '../copy.ts';
 
 export const sharedRoutes = Router();
 
@@ -47,14 +48,15 @@ sharedRoutes.get('/shared/:code', (req, res) => {
   res.json({
     list: { id: list.id, title: list.title, description: list.description, slug: list.slug },
     canEdit,
-    ownerName: db.getUser(list.owner_id)?.name ?? null,
+    // Never an email address: family links can be passed around.
+    ownerName: (() => { const o = db.getUser(list.owner_id); return o ? db.displayName(o) : null; })(),
     hidden,
     items: db.itemsForList(list.id).map(i => (canEdit ? i : { ...i, fetch_info: null })),
     // When hidden, reservations are never even queried.
     reservations: hidden ? null : db.reservationsForList(list.id).map(r => ({
       item_id: r.item_id, name: r.name, mine: r.visitor_id === vid,
     })),
-    defaultName: currentUser(res)?.name ?? '',
+    defaultName: (() => { const u = currentUser(res); return (u && db.displayName(u)) ?? ''; })(),
   });
 });
 
@@ -68,20 +70,23 @@ function sharedItem(req: Request, res: Response) {
 sharedRoutes.post('/shared/:code/items/:itemId/reservation', async (req, res) => {
   const found = sharedItem(req, res);
   if (!found) return notFound(res);
-  if (found.hidden) return res.status(403).json({ error: "You can't reserve items on this link" });
+  if (found.hidden) return res.status(403).json({ error: t('errors.cantReserveHere') });
   const name = field(req, 'name', 80);
-  if (!name) return res.status(400).json({ error: 'Enter your name' });
+  if (!name) return res.status(400).json({ error: t('errors.enterYourName') });
   const email = field(req, 'email', 200);
   const reservation = db.reserveItem(found.item.id, name, email, visitorId(req, res));
-  if (!reservation) return res.status(409).json({ error: 'Someone already reserved this' });
+  if (!reservation) return res.status(409).json({ error: t('errors.alreadyReserved') });
 
   if (email) {
     const manageUrl = `${config.baseUrl}/r/${reservation.token}`;
+    const vars = { name, item: found.item.title, list: found.list.title };
+    const esc = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escapeHtml(v)]));
     await sendEmail({
       to: email,
-      subject: `You reserved "${found.item.title}"`,
-      text: `Hi ${name},\n\nYou reserved "${found.item.title}" on the wishlist "${found.list.title}".\n\nChanged your mind? Cancel here: ${manageUrl}\n`,
-      html: `<p>Hi ${escapeHtml(name)},</p><p>You reserved <strong>${escapeHtml(found.item.title)}</strong> on the wishlist “${escapeHtml(found.list.title)}”.</p><p>Changed your mind? <a href="${manageUrl}">Cancel your reservation</a>.</p>`,
+      subject: t('email.reservation.subject', vars),
+      text: `${t('email.reservation.greeting', vars)}\n\n${t('email.reservation.body', vars)}\n\n${t('email.reservation.cancelPrompt')} ${manageUrl}\n`,
+      html: `<p>${t('email.reservation.greeting', esc)}</p><p>${t('email.reservation.body', esc)}</p>`
+        + `<p>${escapeHtml(t('email.reservation.cancelPrompt'))} <a href="${manageUrl}">${escapeHtml(t('email.reservation.cancelLink'))}</a></p>`,
     });
   }
   res.status(201).json({ ok: true });

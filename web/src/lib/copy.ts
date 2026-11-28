@@ -1,7 +1,7 @@
-// All user-facing text lives in src/copy/en.json. Use t('share.family.title') in components.
+// All user-facing text lives in copy/en.json at the repo root (shared with the server). Use t('share.family.title') in components.
 // Keys are type-checked: a typo or a missing entry is a build error, so new copy can't ship
 // without text. {name} placeholders are filled from the second argument.
-import copy from '../copy/en.json';
+import copy from '../../../copy/en.json';
 
 type Leaves<T, P extends string = ''> = {
   [K in keyof T & string]: T[K] extends string ? `${P}${K}` : Leaves<T[K], `${P}${K}.`>

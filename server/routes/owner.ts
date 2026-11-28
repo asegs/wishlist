@@ -8,6 +8,7 @@ import { Router, type Request, type Response } from 'express';
 import * as db from '../db.ts';
 import { lookupInBackground, placeholderTitle } from '../jobs.ts';
 import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
+import { t } from '../copy.ts';
 
 export const ownerRoutes = Router();
 
@@ -36,7 +37,7 @@ ownerRoutes.get('/lists', apiAuth, (_req, res) => {
 
 ownerRoutes.post('/lists', apiAuth, (req, res) => {
   const title = field(req, 'title', 120);
-  if (!title) return res.status(400).json({ error: 'Give the list a name' });
+  if (!title) return res.status(400).json({ error: t('errors.listNeedsName') });
   res.status(201).json(db.createList(currentUser(res)!.id, title, field(req, 'description', 500)));
 });
 
@@ -66,7 +67,7 @@ ownerRoutes.post('/lists/:id/links', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
   const kind = req.body?.kind;
-  if (kind !== 'family' && kind !== 'owner') return res.status(400).json({ error: 'kind must be family or owner' });
+  if (kind !== 'family' && kind !== 'owner') return res.status(400).json({ error: t('errors.badLinkKind') });
   res.status(201).json(db.createLink(list.id, kind));
 });
 
@@ -84,7 +85,7 @@ ownerRoutes.post('/lists/:id/items', (req, res) => {
   if (!list) return notFound(res);
   const url = urlField(req, 'url');
   const title = field(req, 'title', 300);
-  if (!url && !title) return res.status(400).json({ error: 'Add a link or a name' });
+  if (!url && !title) return res.status(400).json({ error: t('errors.itemNeedsLinkOrName') });
 
   // Save straight away with what we know; the details are looked up in the background.
   const autoTitle = url ? placeholderTitle(url) : undefined;
