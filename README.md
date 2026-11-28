@@ -11,6 +11,10 @@ Every list has exactly two links, made when the list is created. The **Share** b
 
 Reservations are always hidden while you're logged in as the owner. The refresh icon next to either link replaces it with a new one, and the old one stops working at once. That's the fix if the private link is ever shared by mistake. Renaming or deleting the list still needs a login.
 
+## Rolling over items
+
+If you have more than one list, a roll-over icon (a clock with an arrow) next to Share copies items **nobody reserved** from your other lists into this one. Because seeing what's left over can hint at what people got you, it warns first, and only then shows which lists have anything to bring over. Lists where everything was reserved, or whose leftovers are already here, are left out. Items count as already here if they link to the same page (tracking parameters ignored) or, without a link, have the same name. The old lists aren't changed. Logic: `server/rollover.ts`.
+
 ## Stack
 
 | Part | What |

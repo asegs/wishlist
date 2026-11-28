@@ -14,6 +14,8 @@
   import { loginUrl } from '$lib/session.svelte';
   import ShareDialog from '$lib/components/ShareDialog.svelte';
   import ShareIcon from '@lucide/svelte/icons/share-2';
+  import HistoryIcon from '@lucide/svelte/icons/history';
+  import RolloverDialog from '$lib/components/RolloverDialog.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
 
@@ -23,6 +25,10 @@
   let items = $state<Item[]>([]);
   let links = $state<ListLinks | null>(null);
   let shareOpen = $state(false);
+  let rolloverOpen = $state(false);
+  // Roll over only makes sense if there are other lists to bring items from.
+  let hasOtherLists = $state(false);
+  api.lists().then(ls => (hasOtherLists = ls.length > 1)).catch(() => {});
 
   /** Share: copy the family link straight away (the usual case) and show both links. */
   async function share() {
@@ -71,6 +77,11 @@
       {#if list.description}<p class="text-muted-foreground">{list.description}</p>{/if}
     </div>
     <div class="flex shrink-0 gap-2">
+      {#if hasOtherLists}
+        <Button variant="outline" size="icon-sm" onclick={() => (rolloverOpen = true)} aria-label={t('rollover.button')} title={t('rollover.button')}>
+          <HistoryIcon />
+        </Button>
+      {/if}
       <Button size="sm" onclick={share}><ShareIcon /> {t('share.button')}</Button>
       <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
     </div>
@@ -83,6 +94,7 @@
 
 
   {#if links}<ShareDialog bind:open={shareOpen} {list} bind:links />{/if}
+  <RolloverDialog bind:open={rolloverOpen} listId={list.id} ondone={added => (items = [...items, ...added])} />
 
   <Dialog.Root bind:open={settingsOpen}>
     <Dialog.Content>

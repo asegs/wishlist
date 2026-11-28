@@ -76,6 +76,10 @@ export const api = {
   updateList: (id: number, data: { title: string; description: string }) => request<List>('PATCH', `/lists/${id}`, data),
   deleteList: (id: number) => request<void>('DELETE', `/lists/${id}`),
 
+  /** Other lists with unreserved items not already in this one. Hints at reservations: warn first. */
+  rolloverCandidates: (listId: number) =>
+    request<{ id: number; title: string; created_at: string; count: number }[]>('GET', `/lists/${listId}/rollover`),
+  rollOver: (listId: number, from: number[]) => request<Item[]>('POST', `/lists/${listId}/rollover`, { from }),
   resetLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links/${kind}/reset`),
 
   addItem: (listId: number, data: ItemInput, editCode?: string) =>

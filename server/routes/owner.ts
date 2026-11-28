@@ -10,6 +10,7 @@ import { lookupInBackground, placeholderTitle } from '../jobs.ts';
 import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
 import { t } from '../copy.ts';
 import * as notify from '../notify.ts';
+import * as rollover from '../rollover.ts';
 
 export const ownerRoutes = Router();
 
@@ -64,6 +65,21 @@ ownerRoutes.delete('/lists/:id', apiAuth, (req, res) => {
   for (const r of db.reservationsForList(list.id)) void notify.listDeleted(r, titles.get(r.item_id) ?? '', list);
   db.deleteList(list.id);
   res.status(204).end();
+});
+
+// ---- roll over: copy unreserved items from the owner's other lists ----
+
+ownerRoutes.get('/lists/:id/rollover', apiAuth, (req, res) => {
+  const list = ownList(req.params.id, res);
+  if (!list) return notFound(res);
+  res.json(rollover.candidates(currentUser(res)!.id, list.id));
+});
+
+ownerRoutes.post('/lists/:id/rollover', apiAuth, (req, res) => {
+  const list = ownList(req.params.id, res);
+  if (!list) return notFound(res);
+  const from = Array.isArray(req.body?.from) ? req.body.from.map(Number).filter(Number.isInteger) : [];
+  res.status(201).json(rollover.rollOver(currentUser(res)!.id, list.id, from));
 });
 
 // ---- share links: each list has exactly one of each kind, made with the list ----

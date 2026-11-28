@@ -216,5 +216,23 @@
       "greeting": "Hi {name},",
       "body": "The wishlist “{list}” was deleted, so your reservation for “{item}” is cancelled. There's nothing you need to do."
     }
+  },
+  "rollover": {
+    "button": "Roll over items from other lists",
+    "warnTitle": "Roll over items?",
+    "warnDetail": "This copies items nobody reserved from your other lists into this one. Seeing what's left over may reveal what people got for you.",
+    "continue": "Continue",
+    "pickTitle": "Roll over from…",
+    "pickDetail": "Only items nobody reserved, and that aren't already in this list, are copied. Your other lists stay as they are.",
+    "listCount": {
+      "one": "{count} item",
+      "other": "{count} items"
+    },
+    "none": "Nothing to roll over. Everything left on your other lists is already here.",
+    "submit": "Roll over",
+    "done": {
+      "one": "Rolled over {count} item",
+      "other": "Rolled over {count} items"
+    }
   }
 }
