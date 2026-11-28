@@ -18,6 +18,7 @@
   import ShareIcon from '@lucide/svelte/icons/share-2';
   import ImportIcon from '@lucide/svelte/icons/import';
   import RolloverDialog from '$lib/components/RolloverDialog.svelte';
+  import ImportDialog from '$lib/components/ImportDialog.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
   import { askAfterClosing } from '$lib/confirm.svelte';
@@ -30,6 +31,12 @@
   let shareOpen = $state(false);
   let reservations = $state<RevealedReservation[] | null>(null);
   let rolloverOpen = $state(false);
+  let importOpen = $state(false);
+  /** From the Roll over dialog: close it first (two dialogs at once fight over focus). */
+  function openImport() {
+    rolloverOpen = false;
+    setTimeout(() => (importOpen = true), 250);
+  }
   // Roll over only makes sense if there are other lists to bring items from.
   let hasOtherLists = $state(false);
   api.lists().then(ls => (hasOtherLists = ls.length > 1)).catch(() => {});
@@ -129,7 +136,8 @@
 
 
   {#if links}<ShareDialog bind:open={shareOpen} {list} bind:links />{/if}
-  <RolloverDialog bind:open={rolloverOpen} listId={list.id} ondone={added => (items = [...items, ...added])} />
+  <RolloverDialog bind:open={rolloverOpen} listId={list.id} ondone={added => (items = [...items, ...added])} onimport={openImport} />
+  <ImportDialog bind:open={importOpen} listId={list.id} ondone={r => (items = [...items, ...r.added])} />
 
   <Dialog.Root bind:open={settingsOpen}>
     <Dialog.Content>

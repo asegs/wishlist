@@ -13,10 +13,12 @@
   import { loginUrl, session } from '$lib/session.svelte';
   import { suggestListName } from '$lib/suggest';
   import NameDialog from '$lib/components/NameDialog.svelte';
+  import ImportDialog from '$lib/components/ImportDialog.svelte';
   import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
   import UserIcon from '@lucide/svelte/icons/user';
 
   let nameOpen = $state(false);
+  let importOpen = $state(false);
 
   let lists = $state<List[] | null>(null);
   let title = $state('');
@@ -101,6 +103,12 @@
       {/each}
     </div>
   {/if}
+  {#if lists !== null}
+    <div class="mt-8 text-center">
+      <Button variant="link" size="sm" class="text-muted-foreground" onclick={() => (importOpen = true)}>{t('import.link')}</Button>
+    </div>
+  {/if}
+  <ImportDialog bind:open={importOpen} lists={lists ?? []} ondone={r => navigate(`/lists/${r.list.id}`)} />
 {/if}
 
 <NameDialog bind:open={nameOpen} />

@@ -11,10 +11,12 @@
   import { LONG_TOAST } from '$lib/utils';
   import { api, type Item } from '$lib/api';
 
-  let { open = $bindable(false), listId, ondone }: {
+  let { open = $bindable(false), listId, ondone, onimport }: {
     open?: boolean;
     listId: number;
     ondone: (items: Item[]) => void;
+    /** Switch to importing from another site (kept low-key, at the bottom of this dialog). */
+    onimport?: () => void;
   } = $props();
 
   type Candidate = Awaited<ReturnType<typeof api.rolloverCandidates>>[number];
@@ -73,6 +75,9 @@
         <Dialog.Description>{t('rollover.warnDetail')}</Dialog.Description>
       </Dialog.Header>
       <Dialog.Footer>
+        {#if onimport}
+          <Button variant="link" size="sm" class="mr-auto px-0 text-muted-foreground" onclick={onimport}>{t('import.link')}</Button>
+        {/if}
         <Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
         <Button onclick={proceed}>{t('rollover.continue')}</Button>
       </Dialog.Footer>
@@ -122,6 +127,9 @@
         </div>
       {/if}
       <Dialog.Footer>
+        {#if onimport}
+          <Button variant="link" size="sm" class="mr-auto px-0 text-muted-foreground" onclick={onimport}>{t('import.link')}</Button>
+        {/if}
         <Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
         {#if candidates?.length}
           <Button onclick={submit} disabled={busy || selected.length === 0}>{tn('rollover.submit', selected.length)}</Button>

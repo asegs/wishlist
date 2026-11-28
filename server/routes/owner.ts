@@ -12,6 +12,7 @@ import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
 import { t } from '../copy.ts';
 import * as notify from '../notify.ts';
 import * as rollover from '../rollover.ts';
+import { addImported, fetchSourceList, ImportError } from '../importer.ts';
 
 export const ownerRoutes = Router();
 
@@ -95,6 +96,25 @@ ownerRoutes.post('/lists/:id/rollover', apiAuth, (req, res) => {
   if (!list) return notFound(res);
   const ids = Array.isArray(req.body?.items) ? req.body.items.map(Number).filter(Number.isInteger) : [];
   res.status(201).json(rollover.rollOver(currentUser(res)!.id, list.id, ids));
+});
+
+// ---- import: a one-off copy of a list from mywishlist.online ----
+
+/** Body: { url, listId? }. Adds to listId if given (skipping items already there), else makes a
+ *  new list named after the source. */
+ownerRoutes.post('/import', apiAuth, async (req, res) => {
+  const owner = currentUser(res)!;
+  const target = req.body?.listId != null ? ownList(req.body.listId, res) : undefined;
+  if (req.body?.listId != null && !target) return notFound(res);
+  let source;
+  try { source = await fetchSourceList(String(req.body?.url ?? '')); } catch (err) {
+    const reason = err instanceof ImportError ? err.message : 'failed';
+    if (!(err instanceof ImportError)) console.error('[import]', err);
+    return res.status(400).json({ error: t(`import.errors.${reason as 'badUrl' | 'failed' | 'empty'}`) });
+  }
+  const list = target ?? db.createList(owner.id, (source.title ?? t('import.untitled')).slice(0, 120), null);
+  const { added, skipped } = addImported(list.id, source);
+  res.status(201).json({ list, added, skipped });
 });
 
 // ---- share links: each list has exactly one of each kind, made with the list ----

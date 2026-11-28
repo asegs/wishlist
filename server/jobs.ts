@@ -4,6 +4,7 @@
 import * as db from './db.ts';
 import { backupLookup, missingFields, primaryLookup, type Product, type Step } from './lookup.ts';
 import { titleFromUrl } from './scrape.ts';
+import type { ImportedFrom } from './importer.ts';
 
 /** The title an item gets before its details arrive. */
 export const placeholderTitle = (url: string) => titleFromUrl(url) ?? new URL(url).hostname;
@@ -29,6 +30,8 @@ export interface FetchInfo {
   backupSkipped?: string;
   /** Set when the item was rolled over from another list; kept through later refreshes. */
   copiedFrom?: CopiedFrom;
+  /** Set when the item was imported from another wishlist site; kept through later refreshes. */
+  importedFrom?: ImportedFrom;
 }
 export interface CopiedFrom { listId: number; listTitle: string; itemId: number; at: string }
 
@@ -56,7 +59,9 @@ async function run(job: Job) {
   const started = Date.now();
   const previous = readFetchInfo(db.getItem(job.itemId) ?? { fetch_info: null });
   const info: FetchInfo = { mode: job.mode, startedAt: new Date(started).toISOString(), steps: [] };
-  if (previous?.copiedFrom) info.copiedFrom = previous.copiedFrom; // a refresh doesn't erase where it came from
+  // A refresh doesn't erase where the item came from.
+  if (previous?.copiedFrom) info.copiedFrom = previous.copiedFrom;
+  if (previous?.importedFrom) info.importedFrom = previous.importedFrom;
   const save = () => db.setFetchInfo(job.itemId, info);
 
   const primary = await primaryLookup(url);

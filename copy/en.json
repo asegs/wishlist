@@ -196,7 +196,10 @@
       "other": "Request IDs: {ids}"
     },
     "copied": "Copied from “{list}” on {date}.",
-    "copiedOriginal": "Copied from “{list}” on {date}. The details below are from the original lookup."
+    "copiedOriginal": "Copied from “{list}” on {date}. The details below are from the original lookup.",
+    "imported": "Imported from “{list}” on {site}, {date}.",
+    "importedNoTitle": "Imported from {site}, {date}.",
+    "importedNoLookup": "Not looked up: the name, price and photo came from there."
   },
   "profile": {
     "yourName": "Your name",
@@ -268,5 +271,30 @@
       "action": "Roll over items"
     },
     "selectedOf": "{selected} of {total}"
+  },
+  "import": {
+    "link": "Import from mywishlist.online",
+    "title": "Import a wishlist",
+    "detail": "Paste the link to a list on mywishlist.online. Its items are copied in, including ones already reserved there, so family can reserve them again here. Anything already on the list is skipped.",
+    "urlLabel": "Link to the list",
+    "urlPlaceholder": "https://mywishlist.online/w/…",
+    "into": "Add to",
+    "newList": "A new list",
+    "submit": "Import",
+    "busy": "Importing…",
+    "untitled": "Imported list",
+    "done": {
+      "one": "Imported {count} item",
+      "other": "Imported {count} items"
+    },
+    "skipped": {
+      "one": "{count} was already on the list",
+      "other": "{count} were already on the list"
+    },
+    "errors": {
+      "badUrl": "That doesn't look like a mywishlist.online list link. It should look like https://mywishlist.online/w/abcd/list-name.",
+      "failed": "Couldn't open that list. Check the link works, then try again.",
+      "empty": "That list has no items to import."
+    }
   }
 }

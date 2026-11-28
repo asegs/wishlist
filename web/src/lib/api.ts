@@ -35,6 +35,8 @@ export interface FetchInfo {
   backupSkipped?: string;
   /** Set when the item was rolled over from another list. */
   copiedFrom?: { listId: number; listTitle: string; itemId: number; at: string };
+  /** Set when the item was imported from another wishlist site (no lookup ran). */
+  importedFrom?: { site: string; listUrl: string; listTitle: string; itemId: number; at: string };
 }
 export type ItemInput = Partial<Pick<Item, 'url' | 'title' | 'image_url' | 'price' | 'notes'>>;
 export type LinkKind = 'family' | 'owner';
@@ -89,6 +91,9 @@ export const api = {
   rolloverCandidates: (listId: number) =>
     request<{ id: number; title: string; created_at: string; completed: boolean; items: Pick<Item, 'id' | 'title' | 'price' | 'image_url'>[] }[]>('GET', `/lists/${listId}/rollover`),
   rollOver: (listId: number, itemIds: number[]) => request<Item[]>('POST', `/lists/${listId}/rollover`, { items: itemIds }),
+  /** One-off copy of a mywishlist.online list, into listId or (without it) a new list. */
+  importList: (url: string, listId?: number) =>
+    request<{ list: List; added: Item[]; skipped: number }>('POST', '/import', { url, listId }),
   resetLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links/${kind}/reset`),
 
   addItem: (listId: number, data: ItemInput, editCode?: string) =>

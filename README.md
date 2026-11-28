@@ -19,6 +19,10 @@ When the gifts are opened, **Settings → Reveal who got what** permanently mark
 
 If you have more than one list, the **Roll over** button next to Share (and a prompt on empty lists) copies items **nobody reserved** from your other lists into this one. You tick the lists and the individual items to bring over. Because seeing what's left over can hint at what people got you, it warns first, and only then shows which lists have anything to bring over. Lists where everything was reserved, or whose leftovers are already here, are left out. Items count as already here if they link to the same page (tracking parameters ignored) or, without a link, have the same name. The old lists aren't changed. Logic: `server/rollover.ts`.
 
+## Importing from mywishlist.online
+
+A one-off move: **Import from mywishlist.online** (a small link at the bottom of My lists, and in the Roll over dialog) takes a list link like `https://mywishlist.online/w/abcd/list-name` and copies its items, with name, price, photo and description, into a new or existing list. Items with the same name or link as one already there are skipped. Items reserved there come in unreserved, so they can be reserved again here, and whether they were reserved isn't kept. Links are followed through mywishlist.online's redirect, and affiliate wrappers and tracking tags are removed. Photos still load from mywishlist.online's image host. No lookup runs, and Lookup details says the item was imported. Logic: `server/importer.ts`.
+
 ## Stack
 
 | Part | What |

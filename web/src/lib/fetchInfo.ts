@@ -29,8 +29,16 @@ export function describeLookup(item: Item): string {
     ? t(fromOriginal ? 'lookupInfo.copiedOriginal' : 'lookupInfo.copied',
         { list: info.copiedFrom.listTitle, date: new Date(info.copiedFrom.at).toLocaleDateString() })
     : null;
-  // Copied from an item that never had a lookup (added by hand): just say where it came from.
-  if (!info.steps) return [copied, t('lookupInfo.none')].filter(Boolean).join('\n\n');
+  const imported = info.importedFrom
+    ? t(info.importedFrom.listTitle ? 'lookupInfo.imported' : 'lookupInfo.importedNoTitle', {
+        list: info.importedFrom.listTitle, site: info.importedFrom.site,
+        date: new Date(info.importedFrom.at).toLocaleDateString(),
+      })
+    : null;
+  // No lookup ran (imported, or added by hand): just say where it came from.
+  if (!info.steps) {
+    return [copied, imported ? `${imported} ${t('lookupInfo.importedNoLookup')}` : t('lookupInfo.none')].filter(Boolean).join('\n\n');
+  }
   const steps = info.steps;
   const field = (f: CoreField) => t(`lookupInfo.fields.${f}`);
   const list = (fs: CoreField[] | undefined) => fs?.length ? fs.map(field).join(', ') : t('lookupInfo.nothing');
@@ -38,6 +46,7 @@ export function describeLookup(item: Item): string {
   const missing = [!item.price && 'price', !item.image_url && 'imageUrl'].filter(Boolean) as CoreField[];
   const lines = [
     ...(copied ? [copied, ''] : []),
+    ...(imported ? [imported, ''] : []),
     t('lookupInfo.fetchedWith', { providers: steps.map(s => s.provider).join(' → ') || t('lookupInfo.nothing') }),
     info.totalMs != null ? t('lookupInfo.fetchTime', { seconds: secs(info.totalMs) }) : t('lookupInfo.running'),
     t('lookupInfo.result', {
