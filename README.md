@@ -35,8 +35,14 @@ Items with the same name or link as one already there are skipped. Items reserve
 | Database | SQLite through Node's built-in `node:sqlite`: one file, no native modules |
 | Auth | Auth0 via `express-openid-connect` (`/login`, `/signup`, `/logout`, `/callback`) |
 | Email | Resend. Without `RESEND_API_KEY`, emails are printed to the console |
-| Product lookup | ZenRows Extract, with gaps filled from the page HTML it returns; Zyte in the background for anything still missing. With no keys, a plain `fetch` + `cheerio`. See `server/lookup.ts` |
+| Product lookup | ZenRows Extract (gaps filled from the page HTML it returns) and Zyte, raced, or one of them per shop (`server/providers.json`). With no keys, a plain `fetch` + `cheerio`. See `server/lookup.ts` |
 | `web/` | Svelte 5 + Vite (no SvelteKit) + shadcn-svelte + Tailwind v4, built to `web/dist` and served by Express |
+
+## Lookup providers per shop
+
+`server/providers.json` says which providers look up each shop's links. By default, ZenRows and Zyte both run, at the same time. The first answer fills in the item, the slower one only fills in what's still missing, and once the name, price and photo are all found the other is stopped. Some shops get a single provider instead: Amazon (`amazon.*`, `amzn.to`, `a.co`) uses only Zyte. A key matches a host and its subdomains; `name.*` matches any ending (`amazon.com`, `amazon.co.uk`). A provider without an API key is left out, and with none at all the app fetches the page itself.
+
+To change this on the server without a rebuild, put a full copy of the file in `config/providers.json` (on the droplet, `/opt/wishlist/config/providers.json`). It replaces the built-in `default` and `sites`, and it's picked up on the next lookup. The lookup details popup on each item shows which providers ran, which rule chose them, and what each one supplied.
 
 ## Auth0 setup
 

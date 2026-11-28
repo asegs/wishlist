@@ -47,7 +47,10 @@ export function describeLookup(item: Item): string {
   const lines = [
     ...(copied ? [copied, ''] : []),
     ...(imported ? [imported, ''] : []),
-    t('lookupInfo.fetchedWith', { providers: steps.map(s => s.provider).join(' → ') || t('lookupInfo.nothing') }),
+    info.plan && info.plan.providers.length > 1
+      ? t('lookupInfo.raced', { providers: info.plan.providers.join(', ') })
+      : t('lookupInfo.fetchedWith', { providers: (info.plan?.providers.length ? info.plan.providers : steps.map(s => s.provider)).join(' → ') || t('lookupInfo.nothing') }),
+    ...(info.plan?.rule ? [t('lookupInfo.siteRule', { rule: info.plan.rule })] : []),
     info.totalMs != null ? t('lookupInfo.fetchTime', { seconds: secs(info.totalMs) }) : t('lookupInfo.running'),
     t('lookupInfo.result', {
       result: missing.length ? t('lookupInfo.missing', { fields: list(missing) }) : t('lookupInfo.complete'),
@@ -58,12 +61,15 @@ export function describeLookup(item: Item): string {
   steps.forEach((step, i) => {
     lines.push('', t('lookupInfo.step', { provider: step.provider, seconds: secs(step.ms) })
       + (stepCredits(step) ? ` · ${credits(stepCredits(step)!)}` : ''));
-    lines.push(`  ${t('lookupInfo.found', { fields: list(step.found) })}`);
+    if (!step.stopped) lines.push(`  ${t('lookupInfo.found', { fields: list(step.found) })}`);
+    if (step.stopped) lines.push(`  ${t('lookupInfo.stopped')}`);
+    else if (step.used && info.plan && info.plan.providers.length > 1) lines.push(`  ${t('lookupInfo.usedFor', { fields: list(step.used) })}`);
     if (i > 0 && info.backupFilled) lines.push(`  ${t('lookupInfo.usedFor', { fields: list(info.backupFilled) })}`);
     for (const note of step.notes) lines.push(`  ${note}`);
     if (step.error) lines.push(`  ${t('lookupInfo.error', { error: step.error })}`);
     if (step.requestIds?.length) lines.push(`  ${tn('lookupInfo.requestId', step.requestIds.length, { ids: step.requestIds.join(', ') })}`);
   });
+  if (info.unconfigured?.length) lines.push('', t('lookupInfo.unconfigured', { providers: info.unconfigured.join(', ') }));
   if (info.backupSkipped) lines.push('', t('lookupInfo.backupSkipped', { reason: info.backupSkipped }));
   return lines.join('\n');
 }

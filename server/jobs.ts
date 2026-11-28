@@ -2,7 +2,7 @@
 // arrive, so slow shops (30-90s) don't block anyone. The UI polls items whose fetch_status is
 // 'pending'.
 import * as db from './db.ts';
-import { backupLookup, missingFields, primaryLookup, type Product, type Step } from './lookup.ts';
+import { CORE_FIELDS, directLookup, lookupWith, missingFields, planLookup, type Product, type Step } from './lookup.ts';
 import { titleFromUrl } from './scrape.ts';
 import type { ImportedFrom } from './importer.ts';
 
@@ -23,10 +23,15 @@ export interface FetchInfo {
   startedAt: string;
   finishedAt?: string;
   totalMs?: number;
+  /** In the order they answered. */
   steps: Step[];
-  /** Fields the backup filled in, if it ran. */
+  /** The providers that were raced, and the providers.json site rule that picked them. */
+  plan?: { providers: string[]; rule?: string };
+  /** Providers the rule lists that have no API key. */
+  unconfigured?: string[];
+  /** Older lookups (backup after primary): fields the backup filled in. */
   backupFilled?: string[];
-  /** Why the backup didn't run, when something was missing. */
+  /** Older lookups: why the backup didn't run. */
   backupSkipped?: string;
   /** Set when the item was rolled over from another list; kept through later refreshes. */
   copiedFrom?: CopiedFrom;
@@ -64,23 +69,29 @@ async function run(job: Job) {
   if (previous?.importedFrom) info.importedFrom = previous.importedFrom;
   const save = () => db.setFetchInfo(job.itemId, info);
 
-  const primary = await primaryLookup(url);
-  info.steps.push(primary.step);
-  apply(job, primary.product);
-  save();
+  const plan = planLookup(url);
+  info.plan = { providers: plan.providers, rule: plan.rule };
+  if (plan.unconfigured.length) info.unconfigured = plan.unconfigured;
 
-  // Missing the name, price or photo? Ask the backup provider for just those.
-  const missing = missingFields(primary.product);
-  if (missing.length) {
-    const pending = backupLookup(url);
-    if (!pending) info.backupSkipped = 'No ZYTE_API_KEY set';
-    else {
-      const backup = await pending;
-      info.steps.push(backup.step);
-      const extra: Product = Object.fromEntries(missing.filter(f => backup.product[f]).map(f => [f, backup.product[f]]));
-      info.backupFilled = Object.keys(extra);
+  if (!plan.providers.length) {
+    const direct = await directLookup(url);
+    info.steps.push(direct.step);
+    apply(job, direct.product);
+  } else {
+    // Race them: each answer fills what's still missing, in the order they arrive. Once
+    // everything is found, the others are stopped.
+    const stop = new AbortController();
+    let found: Product = {};
+    await Promise.all(plan.providers.map(provider => lookupWith(provider, url, stop.signal).then(({ product, step }) => {
+      const used = CORE_FIELDS.filter(f => !found[f] && product[f]);
+      if (!step.stopped) step.used = used;
+      const extra: Product = Object.fromEntries(used.map(f => [f, product[f]]));
+      found = { ...found, ...extra };
+      info.steps.push(step);
       apply(job, extra);
-    }
+      save();
+      if (!missingFields(found).length) stop.abort();
+    })));
   }
   info.finishedAt = new Date().toISOString();
   info.totalMs = Date.now() - started;

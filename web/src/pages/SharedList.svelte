@@ -11,7 +11,8 @@
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import CheckIcon from '@lucide/svelte/icons/check';
   import { toast } from 'svelte-sonner';
-  import { api, type Item, type SharedList } from '$lib/api';
+  import ShareIcon from '@lucide/svelte/icons/share-2';
+  import { api, sharePath, type Item, type SharedList } from '$lib/api';
   import ItemCard from '$lib/components/ItemCard.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import { ask } from '$lib/confirm.svelte';
@@ -24,6 +25,17 @@
   let missing = $state(false);
   const load = () => api.shared(code).then(d => (data = d)).catch(() => (missing = true));
   load();
+
+  /** Private link: copy the family link (this page's own address must not be passed on). */
+  async function shareFamily() {
+    const url = `${location.origin}${sharePath(data!.familyCode!, data!.list)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(t('shared.mine.copied'), { duration: LONG_TOAST });
+    } catch {
+      toast(t('shared.mine.copyFailed'), { description: url, duration: Infinity, closeButton: true });
+    }
+  }
 
   const reservationFor = (item: Item) => data?.reservations?.find(r => r.item_id === item.id);
 
@@ -70,11 +82,16 @@
        copying the address bar gives family the right link. -->
   <ListEditor id={String(data.list.id)} />
 {:else}
-  <div class="mb-6">
-    <h1 class="text-2xl font-semibold tracking-tight">{data.list.title}</h1>
-    <p class="text-muted-foreground">
-      {data.ownerName ? t('shared.ownersList', { name: data.ownerName }) : t('shared.list')}{data.list.description ? ` · ${data.list.description}` : ''}
-    </p>
+  <div class="mb-6 flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">{data.list.title}</h1>
+      <p class="text-muted-foreground">
+        {data.ownerName ? t('shared.ownersList', { name: data.ownerName }) : t('shared.list')}{data.list.description ? ` · ${data.list.description}` : ''}
+      </p>
+    </div>
+    {#if data.familyCode}
+      <Button size="sm" class="shrink-0" onclick={shareFamily} title={t('shared.mine.shareTitle')}><ShareIcon /> {t('shared.mine.share')}</Button>
+    {/if}
   </div>
 
   {#if data.canEdit}

@@ -32,7 +32,11 @@ export interface FetchInfo {
   startedAt: string;
   finishedAt?: string;
   totalMs?: number;
-  steps: { provider: string; ms: number; found: CoreField[]; error?: string; credits?: number; cost?: string; requestIds?: string[]; notes: string[] }[];
+  steps: { provider: string; ms: number; found: CoreField[]; used?: CoreField[]; stopped?: boolean; error?: string; credits?: number; cost?: string; requestIds?: string[]; notes: string[] }[];
+  /** The providers that were raced, and the site rule (providers.json) that picked them. */
+  plan?: { providers: string[]; rule?: string };
+  unconfigured?: string[];
+  /** Older lookups (backup after primary). */
   backupFilled?: CoreField[];
   backupSkipped?: string;
   /** Set when the item was rolled over from another list. */
@@ -51,6 +55,8 @@ export interface SharedList {
   list: Pick<List, 'id' | 'title' | 'description' | 'slug' | 'revealed_at'>;
   /** True for owner links (and the logged-in owner): items can be added/edited/removed. */
   canEdit: boolean;
+  /** On the private link only: the family link's code, for the Share button. */
+  familyCode: string | null;
   ownerName: string | null;
   hidden: boolean;
   items: Item[];

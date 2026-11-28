@@ -1,23 +1,37 @@
 // Product lookup: link in, { title, price, imageUrl } out.
 //
-// Providers, in order:
-//   1. ZenRows Extract (ZENROWS_API_KEY): structured fields, with any gaps filled from the page
-//      HTML in the same response. Without a key, we fetch the page ourselves (fine for dev).
-//   2. Zyte (ZYTE_API_KEY): only when step 1 is missing the name, price or photo.
-// jobs.ts runs this in the background and updates the item as each step finishes.
+// Which providers a shop gets is set in providers.json (overridable with config/providers.json):
+// by default ZenRows and Zyte, but e.g. Amazon only Zyte (faster, cheaper, more accurate there).
+// When a shop has more than one, they're raced: all start at once, the first answer fills the
+// item, later ones only fill what's still missing, and the rest are stopped once everything is
+// found. With no provider configured, we fetch the page ourselves (fine for dev).
+// jobs.ts runs this in the background and updates the item as each answer arrives.
+import { readFileSync, statSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { config } from './config.ts';
 import { formatPrice, parseProduct, scrape, type Scraped } from './scrape.ts';
+import defaults from './providers.json' with { type: 'json' };
 
 export type Product = Scraped; // { title?, price?, imageUrl? }
 export const CORE_FIELDS = ['title', 'price', 'imageUrl'] as const;
 export type CoreField = typeof CORE_FIELDS[number];
 export const missingFields = (p: Product) => CORE_FIELDS.filter(f => !p[f]);
 
+export type Provider = 'ZenRows' | 'Zyte';
+const PROVIDERS: Record<Provider, { key: () => string | undefined; env: string; run: (url: string, step: Step, signal: AbortSignal) => Promise<Product> }> = {
+  ZenRows: { key: () => config.lookup.zenrowsApiKey, env: 'ZENROWS_API_KEY', run: zenrows },
+  Zyte: { key: () => config.lookup.zyteApiKey, env: 'ZYTE_API_KEY', run: zyte },
+};
+
 /** What one provider did, for the item's "lookup details" popup. */
 export interface Step {
-  provider: 'ZenRows' | 'Zyte' | 'Direct fetch';
+  provider: Provider | 'Direct fetch';
   ms: number;
   found: CoreField[];
+  /** Of what it found, what was used (the rest came from a faster provider). */
+  used?: CoreField[];
+  /** Stopped because another provider had already found everything. */
+  stopped?: boolean;
   error?: string;
   /** ZenRows credits used (X-Request-Credits), summed over retries. Zyte reports no cost. */
   credits?: number;
@@ -26,30 +40,83 @@ export interface Step {
   notes: string[];
 }
 
-async function runStep(provider: Step['provider'], fn: (step: Step) => Promise<Product>, url: string) {
+// ---------------------------------------------------------------- which providers
+
+interface ProvidersFile { default: Provider[]; sites: Record<string, Provider[]> }
+const overridesPath = process.env.PROVIDERS_CONFIG ?? './config/providers.json';
+let loaded: { mtime: number; file: ProvidersFile } = { mtime: 0, file: defaults as ProvidersFile };
+
+/** providers.json, or the override file if there is one (re-read when it changes). */
+function providersFile(): ProvidersFile {
+  let mtime = 0;
+  try { mtime = statSync(overridesPath).mtimeMs; } catch { /* no override */ }
+  if (mtime !== loaded.mtime) {
+    let file = defaults as ProvidersFile;
+    if (mtime) {
+      try {
+        file = { ...file, ...JSON.parse(readFileSync(overridesPath, 'utf8')) };
+        console.log(`[lookup] providers from ${overridesPath}`);
+      } catch (err) { console.error(`[lookup] ignoring ${overridesPath}: ${err}`); }
+    }
+    loaded = { mtime, file };
+  }
+  return loaded.file;
+}
+
+/** "amazon.*" matches amazon.com, www.amazon.co.uk...; "a.co" matches a.co and its subdomains. */
+function siteMatches(pattern: string, host: string): boolean {
+  const p = pattern.toLowerCase().replace(/^www\./, '');
+  if (p.endsWith('.*')) return new RegExp(`(^|\\.)${p.slice(0, -2).replace(/\./g, '\\.')}\\.[a-z]{2,}(\\.[a-z]{2,})?$`).test(host);
+  return host === p || host.endsWith(`.${p}`);
+}
+
+export interface Plan {
+  /** Providers to race, all configured. Empty: fetch the page ourselves. */
+  providers: Provider[];
+  /** The providers.json site rule that chose them, if not the default. */
+  rule?: string;
+  /** Listed but left out for lack of an API key, e.g. "Zyte (no ZYTE_API_KEY)". */
+  unconfigured: string[];
+}
+
+export function planLookup(url: string): Plan {
+  const file = providersFile();
+  const host = new URL(url).hostname.toLowerCase();
+  const rule = Object.keys(file.sites ?? {}).find(p => siteMatches(p, host));
+  const listed = [...new Set(rule ? file.sites[rule] : file.default)].filter(p => {
+    if (p in PROVIDERS) return true;
+    console.warn(`[lookup] unknown provider "${p}" in providers.json`);
+    return false;
+  });
+  return {
+    providers: listed.filter(p => PROVIDERS[p].key()),
+    rule,
+    unconfigured: listed.filter(p => !PROVIDERS[p].key()).map(p => `${p} (no ${PROVIDERS[p].env})`),
+  };
+}
+
+async function runStep(provider: Step['provider'], fn: (step: Step) => Promise<Product>, url: string, signal?: AbortSignal) {
   const step: Step = { provider, ms: 0, found: [], notes: [] };
   const started = Date.now();
   let product: Product = {};
   try { product = await fn(step); } catch (err) {
-    step.error = String(err instanceof Error ? err.message : err);
-    console.warn(`[lookup] ${provider} failed for ${url}: ${step.error}`);
+    if (signal?.aborted) step.stopped = true;
+    else {
+      step.error = String(err instanceof Error ? err.message : err);
+      console.warn(`[lookup] ${provider} failed for ${url}: ${step.error}`);
+    }
   }
   step.ms = Date.now() - started;
   step.found = CORE_FIELDS.filter(f => product[f]);
   return { product, step };
 }
 
-/** Step 1: the main lookup. Never throws; returns whatever it found. */
-export function primaryLookup(url: string) {
-  return config.lookup.zenrowsApiKey
-    ? runStep('ZenRows', step => zenrows(url, step), url)
-    : runStep('Direct fetch', () => scrape(url), url);
-}
+/** Run one provider. Never throws; returns whatever it found. */
+export const lookupWith = (provider: Provider, url: string, signal: AbortSignal) =>
+  runStep(provider, step => PROVIDERS[provider].run(url, step, signal), url, signal);
 
-/** Step 2: the backup lookup, or null if none is configured. Never throws. */
-export function backupLookup(url: string) {
-  return config.lookup.zyteApiKey ? runStep('Zyte', step => zyte(url, step), url) : null;
-}
+/** Without any provider: fetch the page ourselves. Never throws. */
+export const directLookup = (url: string) => runStep('Direct fetch', () => scrape(url), url);
 
 // ---------------------------------------------------------------- ZenRows
 
@@ -58,14 +125,16 @@ export function backupLookup(url: string) {
 const ZENROWS_CONCURRENCY = 2;
 let active = 0;
 const waiting: (() => void)[] = [];
-async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+async function withSlot<T>(fn: () => Promise<T>, signal: AbortSignal): Promise<T> {
   if (active >= ZENROWS_CONCURRENCY) await new Promise<void>(resolve => waiting.push(resolve));
   active++;
-  try { return await fn(); } finally { active--; waiting.shift()?.(); }
+  try {
+    signal.throwIfAborted(); // stopped while queued: hand the slot straight on
+    return await fn();
+  } finally { active--; waiting.shift()?.(); }
 }
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function zenrowsRequest(url: string, extract: boolean, step: Step): Promise<Response> {
+async function zenrowsRequest(url: string, extract: boolean, step: Step, signal: AbortSignal): Promise<Response> {
   const params = new URLSearchParams({ apikey: config.lookup.zenrowsApiKey!, url, mode: 'auto' });
   if (extract) params.set('extract', 'auto');
   if (config.lookup.zenrowsProxyCountry) params.set('proxy_country', config.lookup.zenrowsProxyCountry);
@@ -75,8 +144,8 @@ async function zenrowsRequest(url: string, extract: boolean, step: Step): Promis
     const res = await withSlot(() => {
       const waited = Date.now() - queued;
       if (waited > 500) step.notes.push(`Waited ${(waited / 1000).toFixed(1)} s for a free ZenRows slot`);
-      return fetch(`https://api.zenrows.com/v1/?${params}`, { signal: AbortSignal.timeout(180_000) });
-    });
+      return fetch(`https://api.zenrows.com/v1/?${params}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(180_000)]) });
+    }, signal);
     const credits = Number(res.headers.get('x-request-credits'));
     if (credits) step.credits = (step.credits ?? 0) + credits;
     const requestId = res.headers.get('x-request-id');
@@ -85,12 +154,12 @@ async function zenrowsRequest(url: string, extract: boolean, step: Step): Promis
     if (!retryable || attempt >= delays.length) return res;
     step.notes.push(`HTTP ${res.status}, retried after ${delays[attempt] / 1000} s`);
     await res.body?.cancel();
-    await sleep(delays[attempt]);
+    await sleep(delays[attempt], undefined, { signal });
   }
 }
 
-async function zenrows(url: string, step: Step): Promise<Product> {
-  let res = await zenrowsRequest(url, true, step);
+async function zenrows(url: string, step: Step, signal: AbortSignal): Promise<Product> {
+  let res = await zenrowsRequest(url, true, step, signal);
 
   // Shop not prepared for Extract yet: ask ZenRows to prepare it (free, takes minutes) so the
   // next lookup gets structured data, and read this page's HTML in the meantime.
@@ -99,7 +168,7 @@ async function zenrows(url: string, step: Step): Promise<Product> {
     if (body.code === 'REQS007' && /not been prepared|not prepared/i.test(body.detail ?? '')) {
       void prepareDomain(url);
       step.notes.push('Shop not prepared for Extract: asked ZenRows to prepare it, read the page HTML instead');
-      res = await zenrowsRequest(url, false, step);
+      res = await zenrowsRequest(url, false, step, signal);
       if (!res.ok) throw new Error(`ZenRows HTTP ${res.status}`);
       return parseProductSafe(await res.text(), url);
     }
@@ -156,7 +225,7 @@ async function prepareDomain(pageUrl: string) {
 
 // ---------------------------------------------------------------- Zyte
 
-async function zyte(url: string, step: Step): Promise<Product> {
+async function zyte(url: string, step: Step, signal: AbortSignal): Promise<Product> {
   const res = await fetch('https://api.zyte.com/v1/extract', {
     method: 'POST',
     headers: {
@@ -164,7 +233,7 @@ async function zyte(url: string, step: Step): Promise<Product> {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ url, product: true }),
-    signal: AbortSignal.timeout(180_000),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(180_000)]),
   });
   const requestId = res.headers.get('request-id');
   if (requestId) step.requestIds = [requestId];

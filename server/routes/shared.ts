@@ -51,6 +51,8 @@ sharedRoutes.get('/shared/:code', (req, res) => {
     isOwner,
     list: { id: list.id, title: list.title, description: list.description, slug: list.slug, revealed_at: list.revealed_at },
     canEdit,
+    // On the private link: the family link, for its Share button (copy that, not this address).
+    familyCode: link.kind === 'owner' ? db.listLinks(list.id).family.code : null,
     // Never an email address: family links can be passed around.
     ownerName: (() => { const o = db.getUser(list.owner_id); return o ? db.displayName(o) : null; })(),
     hidden,

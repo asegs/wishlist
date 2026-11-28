@@ -1,0 +1,10 @@
+{
+  "_comment": "Which lookup providers to use per shop. Listed providers run at the same time (raced): the first answer fills the item, the others only fill what it missed, and they're stopped once everything is found. Keys match a host and its subdomains; \"amazon.*\" matches any ending (amazon.com, amazon.co.uk). Providers: ZenRows, Zyte. Ones without an API key are left out. Override on the server with config/providers.json (see README).",
+  "default": ["ZenRows", "Zyte"],
+  "sites": {
+    "amazon.*": ["Zyte"],
+    "amzn.to": ["Zyte"],
+    "amzn.eu": ["Zyte"],
+    "a.co": ["Zyte"]
+  }
+}

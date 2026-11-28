@@ -123,8 +123,12 @@
     "list": "Wishlist",
     "mine": {
       "title": "This is your private link",
-      "detail": "You can edit your list here, and reservations stay hidden. Send family a family link instead.",
-      "detailRevealed": "You can edit your list here. It's completed, so you can see who reserved what. Send family a family link instead."
+      "detail": "You can edit your list here, and reservations stay hidden. Don't send this page's address: Share copies the family link to send instead.",
+      "detailRevealed": "You can edit your list here. It's completed, so you can see who reserved what. Don't send this page's address: Share copies the family link to send instead.",
+      "share": "Share",
+      "shareTitle": "Copy the family link, to send to family",
+      "copied": "Family link copied. Send that one, not this page's address.",
+      "copyFailed": "Couldn't copy. Here's the family link:"
     },
     "hidden": {
       "title": "No spoilers",
@@ -165,6 +169,10 @@
     "none": "No lookup for this item. It was added by hand.",
     "running": "Still looking. Open this again in a moment.",
     "fetchedWith": "Fetched with: {providers}",
+    "raced": "Fetched with: {providers}, at the same time (each answer fills what's still missing)",
+    "siteRule": "Providers chosen for this shop (rule “{rule}”)",
+    "stopped": "Stopped: everything was already found",
+    "unconfigured": "Not used, no API key: {providers}",
     "fetchTime": "Fetch time: {seconds} s",
     "result": "Result: {result}",
     "complete": "name, price and photo found",

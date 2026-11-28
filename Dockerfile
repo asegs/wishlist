@@ -10,7 +10,7 @@ RUN npm run build
 # ---- runtime: Node runs the TypeScript server directly (no compile step) ----
 FROM node:26-alpine
 WORKDIR /app
-ENV NODE_ENV=production DATABASE_PATH=/data/wishlist.db PORT=3000 COPY_OVERRIDES=/config/copy.json
+ENV NODE_ENV=production DATABASE_PATH=/data/wishlist.db PORT=3000 COPY_OVERRIDES=/config/copy.json PROVIDERS_CONFIG=/config/providers.json
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY server ./server
