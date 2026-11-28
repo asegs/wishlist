@@ -6,6 +6,8 @@ export interface ConfirmOptions {
   message?: string;
   /** Label for the confirm button. */
   action: string;
+  /** Label for the button that backs out (defaults to "Cancel"). */
+  cancel?: string;
   /** Red confirm button, for deletes. */
   destructive?: boolean;
 }

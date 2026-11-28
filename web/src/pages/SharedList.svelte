@@ -14,6 +14,7 @@
   import { api, type Item, type SharedList } from '$lib/api';
   import ItemCard from '$lib/components/ItemCard.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
+  import { ask } from '$lib/confirm.svelte';
   import NotFound from './NotFound.svelte';
 
   let { code }: { code: string; slug?: string } = $props();
@@ -49,6 +50,11 @@
   }
 
   async function release(item: Item) {
+    const ok = await ask({
+      title: t('shared.confirmUndoTitle'), message: t('shared.confirmUndo', { title: item.title }),
+      action: t('shared.confirmUndoAction'), cancel: t('shared.confirmUndoKeep'), destructive: true,
+    });
+    if (!ok) return;
     try { await api.release(code, item.id); await load(); } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
 </script>

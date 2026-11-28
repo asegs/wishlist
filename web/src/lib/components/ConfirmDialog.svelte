@@ -13,7 +13,7 @@
         {#if confirmState.options.message}<Dialog.Description>{confirmState.options.message}</Dialog.Description>{/if}
       </Dialog.Header>
       <Dialog.Footer>
-        <Button variant="outline" onclick={() => answer(false)}>{t('common.cancel')}</Button>
+        <Button variant="outline" onclick={() => answer(false)}>{confirmState.options.cancel ?? t('common.cancel')}</Button>
         <Button variant={confirmState.options.destructive ? 'destructive' : 'default'} onclick={() => answer(true)}>
           {confirmState.options.action}
         </Button>

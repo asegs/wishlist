@@ -127,7 +127,11 @@
     "emailPlaceholder": "To cancel from another device",
     "reserved": "Reserved",
     "reservedEmailed": "Reserved. We've emailed you a link in case you need to cancel.",
-    "reservedBadge": "Reserved"
+    "reservedBadge": "Reserved",
+    "confirmUndoTitle": "Cancel your reservation?",
+    "confirmUndo": "“{title}” will be free for someone else to reserve.",
+    "confirmUndoAction": "Cancel reservation",
+    "confirmUndoKeep": "Keep it"
   },
   "reservation": {
     "title": "Your reservation",
@@ -206,21 +210,27 @@
   },
   "email": {
     "reservation": {
-      "subject": "You reserved “{item}”",
+      "subject": "You reserved “{item}” on {owner}'s wishlist",
       "greeting": "Hi {name},",
-      "body": "You reserved “{item}” on the wishlist “{list}”.",
+      "body": "You reserved “{item}” on {owner}'s wishlist “{list}”.",
       "cancelPrompt": "Changed your mind?",
-      "cancelLink": "Cancel your reservation"
+      "cancelLink": "Cancel your reservation",
+      "subjectNoOwner": "You reserved “{item}”",
+      "bodyNoOwner": "You reserved “{item}” on the wishlist “{list}”."
     },
     "itemRemoved": {
-      "subject": "“{item}” was taken off {list}",
+      "subject": "“{item}” was taken off {owner}'s wishlist",
       "greeting": "Hi {name},",
-      "body": "“{item}”, which you reserved, was taken off the wishlist “{list}”, so your reservation is cancelled. There's nothing you need to do."
+      "body": "“{item}”, which you reserved, was taken off {owner}'s wishlist “{list}”, so your reservation is cancelled. There's nothing you need to do.",
+      "subjectNoOwner": "“{item}” was taken off {list}",
+      "bodyNoOwner": "“{item}”, which you reserved, was taken off the wishlist “{list}”, so your reservation is cancelled. There's nothing you need to do."
     },
     "listDeleted": {
-      "subject": "The wishlist “{list}” was deleted",
+      "subject": "{owner}'s wishlist “{list}” was deleted",
       "greeting": "Hi {name},",
-      "body": "The wishlist “{list}” was deleted, so your reservation for “{item}” is cancelled. There's nothing you need to do."
+      "body": "{owner}'s wishlist “{list}” was deleted, so your reservation for “{item}” is cancelled. There's nothing you need to do.",
+      "subjectNoOwner": "The wishlist “{list}” was deleted",
+      "bodyNoOwner": "The wishlist “{list}” was deleted, so your reservation for “{item}” is cancelled. There's nothing you need to do."
     }
   },
   "rollover": {
