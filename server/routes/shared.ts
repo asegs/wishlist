@@ -1,8 +1,7 @@
 // API behind share links: no account needed to view or reserve.
 import { Router, type Request, type Response } from 'express';
 import * as db from '../db.ts';
-import { config } from '../config.ts';
-import { sendEmail, escapeHtml } from '../email.ts';
+import * as notify from '../notify.ts';
 import { currentUser, field, notFound } from './util.ts';
 import { t } from '../copy.ts';
 
@@ -77,18 +76,7 @@ sharedRoutes.post('/shared/:code/items/:itemId/reservation', async (req, res) =>
   const reservation = db.reserveItem(found.item.id, name, email, visitorId(req, res));
   if (!reservation) return res.status(409).json({ error: t('errors.alreadyReserved') });
 
-  if (email) {
-    const manageUrl = `${config.baseUrl}/r/${reservation.token}`;
-    const vars = { name, item: found.item.title, list: found.list.title };
-    const esc = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escapeHtml(v)]));
-    await sendEmail({
-      to: email,
-      subject: t('email.reservation.subject', vars),
-      text: `${t('email.reservation.greeting', vars)}\n\n${t('email.reservation.body', vars)}\n\n${t('email.reservation.cancelPrompt')} ${manageUrl}\n`,
-      html: `<p>${t('email.reservation.greeting', esc)}</p><p>${t('email.reservation.body', esc)}</p>`
-        + `<p>${escapeHtml(t('email.reservation.cancelPrompt'))} <a href="${manageUrl}">${escapeHtml(t('email.reservation.cancelLink'))}</a></p>`,
-    });
-  }
+  await notify.reserved(reservation, found.item, found.list);
   res.status(201).json({ ok: true });
 });
 

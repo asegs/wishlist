@@ -9,6 +9,7 @@ import * as db from '../db.ts';
 import { lookupInBackground, placeholderTitle } from '../jobs.ts';
 import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
 import { t } from '../copy.ts';
+import * as notify from '../notify.ts';
 
 export const ownerRoutes = Router();
 
@@ -57,6 +58,10 @@ ownerRoutes.patch('/lists/:id', apiAuth, (req, res) => {
 ownerRoutes.delete('/lists/:id', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
+  // Tell anyone with a reservation (and an email) before the rows disappear. The owner is
+  // never told whether anything was reserved.
+  const titles = new Map(db.itemsForList(list.id).map(i => [i.id, i.title]));
+  for (const r of db.reservationsForList(list.id)) void notify.listDeleted(r, titles.get(r.item_id) ?? '', list);
   db.deleteList(list.id);
   res.status(204).end();
 });
@@ -129,6 +134,8 @@ ownerRoutes.post('/items/:id/refresh', (req, res) => {
 ownerRoutes.delete('/items/:id', (req, res) => {
   const item = editableItem(req.params.id, req, res);
   if (!item) return notFound(res);
+  const reservation = db.reservationForItem(item.id);
+  if (reservation) void notify.itemRemoved(reservation, item, db.getList(item.list_id)!);
   db.deleteItem(item.id);
   res.status(204).end();
 });

@@ -189,6 +189,16 @@
       "body": "You reserved “{item}” on the wishlist “{list}”.",
       "cancelPrompt": "Changed your mind?",
       "cancelLink": "Cancel your reservation"
+    },
+    "itemRemoved": {
+      "subject": "“{item}” was taken off {list}",
+      "greeting": "Hi {name},",
+      "body": "“{item}”, which you reserved, was taken off the wishlist “{list}”, so your reservation is cancelled. There's nothing you need to do."
+    },
+    "listDeleted": {
+      "subject": "The wishlist “{list}” was deleted",
+      "greeting": "Hi {name},",
+      "body": "The wishlist “{list}” was deleted, so your reservation for “{item}” is cancelled. There's nothing you need to do."
     }
   }
 }

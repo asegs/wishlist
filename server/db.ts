@@ -180,6 +180,8 @@ export const pendingItems = () => all<Item>("SELECT * FROM items WHERE fetch_sta
 // ---- reservations ----
 export const reservationsForList = (listId: number) => all<Reservation>(
   `SELECT r.* FROM reservations r JOIN items i ON i.id = r.item_id WHERE i.list_id = ?`, listId);
+export const reservationForItem = (itemId: number) =>
+  one<Reservation>('SELECT * FROM reservations WHERE item_id = ?', itemId);
 export const getReservationByToken = (t: string) => one<Reservation>('SELECT * FROM reservations WHERE token = ?', t);
 
 /** Returns the new reservation, or undefined if the item was already reserved. */

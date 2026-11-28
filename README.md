@@ -32,7 +32,13 @@ Reservations are always hidden while you're logged in as the owner. You can make
 
 ## Resend setup
 
-Verify your domain in Resend, create an API key, and set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`. Today the only email is the reservation confirmation, which includes a "cancel my reservation" link.
+Verify your domain in Resend, create an API key, and set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`. All emails are in `server/notify.ts`, with their text in `copy/en.json` under `email`. They only go to people who gave an email when reserving:
+
+- **Reserved:** confirms the reservation, with a link to cancel it.
+- **Item removed:** the item they reserved was deleted from the list.
+- **List deleted:** the list holding their reservation was deleted.
+
+The list owner is never told whether anything was reserved.
 
 ## Local development
 
