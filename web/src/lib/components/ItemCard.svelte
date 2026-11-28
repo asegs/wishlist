@@ -63,12 +63,12 @@
       {#if item.price}<Dialog.Description class="text-lg font-semibold text-foreground">{item.price}</Dialog.Description>{/if}
     </Dialog.Header>
     {#if item.image_url}
-      <div class="flex max-h-64 items-center justify-center overflow-hidden rounded-lg border bg-white">
-        <img src={item.image_url} alt="" referrerpolicy="no-referrer" class="max-h-64 object-contain p-3" />
+      <div class="flex max-h-40 items-center justify-center overflow-hidden rounded-lg border bg-white sm:max-h-64">
+        <img src={item.image_url} alt="" referrerpolicy="no-referrer" class="max-h-40 object-contain p-2 sm:max-h-64 sm:p-3" />
       </div>
     {/if}
     {#if item.notes}
-      <p class="max-h-[40vh] overflow-auto text-sm whitespace-pre-line text-muted-foreground">{item.notes}</p>
+      <p class="text-sm whitespace-pre-line text-muted-foreground">{item.notes}</p>
     {/if}
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (detailsOpen = false)}>{t('common.close')}</Button>

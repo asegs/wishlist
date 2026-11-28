@@ -19,7 +19,7 @@
       <pre class="max-h-[60vh] overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{describeLookup(item)}</pre>
     {/if}
     <Dialog.Footer>
-      <Button class="w-full sm:w-auto" onclick={() => (item = null)}>{t('common.close')}</Button>
+      <Button onclick={() => (item = null)}>{t('common.close')}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

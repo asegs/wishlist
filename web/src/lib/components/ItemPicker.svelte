@@ -29,7 +29,7 @@
   }
 </script>
 
-<div class="grid max-h-[55vh] gap-3 overflow-auto pr-1">
+<div class="grid max-h-[50dvh] gap-3 overflow-auto pr-1">
   {#each groups as g (g.id)}
     {@const on = countOn(g)}
     <section class="rounded-lg border">
