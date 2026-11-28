@@ -88,6 +88,9 @@
     if (!(await ask({ title: t('items.confirmDeleteTitle'), message: t('items.confirmDelete', { title: item.title }), action: t('common.delete'), destructive: true }))) return;
     try { await api.deleteItem(item.id, editCode); items = items.filter(i => i.id !== item.id); } catch (err) { fail(err); }
   }
+
+  /** Icon buttons: plain on wide screens; on phones, full-width outlined tiles that are easy to tap. */
+  const ACTION = 'max-sm:h-9 max-sm:w-full max-sm:border max-sm:border-border max-sm:bg-background';
 </script>
 
 <div class="grid gap-6">
@@ -109,15 +112,20 @@
         {@const by = reservedBy(item)}
         <ItemCard {item} reserved={!!by}>
           {#if by}<Badge variant="secondary" class="mb-2">{t('shared.reservedBy', { name: by })}</Badge>{/if}
-          <div class="flex gap-1">
-            <Button variant="outline" size="sm" onclick={() => openDialog(item)}><PencilIcon /> {t('common.edit')}</Button>
+          <!-- Phones: a 2x2 grid of equal, outlined buttons (Edit, Refresh / Delete, Info), so
+               nothing gets cut off on narrow cards. Wider screens: one row, as before. -->
+          <div class="grid grid-cols-2 gap-1.5 sm:flex sm:gap-1">
+            <Button variant="outline" size="sm" class="max-sm:h-9" onclick={() => openDialog(item)}
+              aria-label={t('common.edit')} title={t('common.edit')}>
+              <PencilIcon /><span class="max-sm:sr-only">{t('common.edit')}</span>
+            </Button>
             {#if item.url}
-              <Button variant="ghost" size="icon-sm" onclick={() => refresh(item)} aria-label={t('items.refresh')} title={t('items.refresh')}>
+              <Button variant="ghost" size="icon-sm" class={ACTION} onclick={() => refresh(item)} aria-label={t('items.refresh')} title={t('items.refresh')}>
                 <RefreshIcon class={refreshing === item.id ? 'animate-spin' : ''} />
               </Button>
             {/if}
-            <Button variant="ghost" size="icon-sm" onclick={() => remove(item)} aria-label={t('common.delete')} title={t('common.delete')}><TrashIcon /></Button>
-            <Button variant="ghost" size="icon-sm" onclick={() => (lookupItem = item)} aria-label={t('lookupInfo.button')} title={t('lookupInfo.button')}><InfoIcon /></Button>
+            <Button variant="ghost" size="icon-sm" class={ACTION} onclick={() => remove(item)} aria-label={t('common.delete')} title={t('common.delete')}><TrashIcon /></Button>
+            <Button variant="ghost" size="icon-sm" class={ACTION} onclick={() => (lookupItem = item)} aria-label={t('lookupInfo.button')} title={t('lookupInfo.button')}><InfoIcon /></Button>
           </div>
         </ItemCard>
       {/each}
