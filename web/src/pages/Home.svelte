@@ -8,7 +8,7 @@
   import { Skeleton } from '$lib/components/ui/skeleton';
   import PlusIcon from '@lucide/svelte/icons/plus';
   import { toast } from 'svelte-sonner';
-  import { api, type List } from '$lib/api';
+  import { api, listPath, type List } from '$lib/api';
   import { navigate } from '$lib/router.svelte';
   import { loginUrl, session } from '$lib/session.svelte';
   import { suggestListName } from '$lib/suggest';
@@ -93,7 +93,7 @@
   {:else}
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {#each lists as list (list.id)}
-        <a href="/lists/{list.id}" class="block transition-transform hover:-translate-y-0.5">
+        <a href={listPath(list)} class="block transition-transform hover:-translate-y-0.5">
           <Card.Root class="h-full hover:border-foreground/20">
             <Card.Header>
               <Card.Title class="flex flex-wrap items-center gap-2">

@@ -16,6 +16,7 @@
   import EditableItems from '$lib/components/EditableItems.svelte';
   import { ask } from '$lib/confirm.svelte';
   import NotFound from './NotFound.svelte';
+  import ListEditor from './ListEditor.svelte';
 
   let { code }: { code: string; slug?: string } = $props();
 
@@ -64,6 +65,10 @@
 {:else if !data}
   <Skeleton class="mb-6 h-10 w-64" />
   <Skeleton class="h-64 w-full" />
+{:else if data.isOwner}
+  <!-- Your own list's family link, while logged in: the editor, at the family address, so
+       copying the address bar gives family the right link. -->
+  <ListEditor id={String(data.list.id)} />
 {:else}
   <div class="mb-6">
     <h1 class="text-2xl font-semibold tracking-tight">{data.list.title}</h1>

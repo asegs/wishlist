@@ -10,6 +10,8 @@ export interface User {
 }
 export interface List {
   id: number; slug: string; title: string; description: string | null; created_at: string; item_count?: number;
+  /** In GET /lists: the family link's code, which is also the list's address in the editor. */
+  family_code?: string | null;
   /** Set once revealed and completed: reservations are shown to the owner. */
   revealed_at: string | null;
 }
@@ -44,6 +46,8 @@ export interface ShareLink { id: number; kind: LinkKind; code: string; created_a
 /** Every list has exactly one link of each kind. */
 export type ListLinks = Record<LinkKind, ShareLink>;
 export interface SharedList {
+  /** The logged-in owner: shown the editor instead of the family view. */
+  isOwner: boolean;
   list: Pick<List, 'id' | 'title' | 'description' | 'slug' | 'revealed_at'>;
   /** True for owner links (and the logged-in owner): items can be added/edited/removed. */
   canEdit: boolean;
@@ -118,4 +122,8 @@ export const api = {
   cancelReservation: (token: string) => request<void>('DELETE', `/reservations/${token}`),
 };
 
-export const shareUrl = (link: ShareLink, list: Pick<List, 'slug'>) => `${location.origin}/${link.code}/${list.slug}`;
+export const shareUrl = (link: ShareLink, list: Pick<List, 'slug'>) => `${location.origin}${sharePath(link.code, list)}`;
+export const sharePath = (code: string, list: Pick<List, 'slug'>) => `/${code}/${list.slug}`;
+/** Where a list lives for its owner: its family link (so a copied address is safe to share). */
+export const listPath = (list: Pick<List, 'id' | 'slug' | 'family_code'>) =>
+  list.family_code ? sharePath(list.family_code, list) : `/lists/${list.id}`;

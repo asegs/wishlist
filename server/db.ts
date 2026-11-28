@@ -106,9 +106,22 @@ const run = (sql: string, ...params: SQLInputValue[]) => db.prepare(sql).run(...
 
 export const token = (bytes = 16) => randomBytes(bytes).toString('base64url');
 
+/**
+ * The readable part of a link, e.g. "Gelsie's Christmas 2026" -> "Gelsie's-Christmas-2026".
+ * Only spaces become hyphens; characters that would break or garble a link (/ ? # % \ " < > ` { } | ^)
+ * are dropped, and everything else (apostrophes, accents) is kept. Cosmetic: links work by code.
+ */
 export function slugify(title: string): string {
-  return title.normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'list';
+  return title.normalize('NFC').replace(/[\/?#%\\"<>`{}|^\p{Cc}]/gu, '')
+    .trim().replace(/\s+/g, '-').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'list';
+}
+
+/** Bring older lists' slugs up to date when the slug rules change. */
+function refreshSlugs() {
+  for (const l of all<{ id: number; title: string; slug: string }>('SELECT id, title, slug FROM lists')) {
+    const slug = slugify(l.title);
+    if (slug !== l.slug) run('UPDATE lists SET slug = ? WHERE id = ?', slug, l.id);
+  }
 }
 
 const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alikes (0/o, 1/l/i)
@@ -137,8 +150,9 @@ export function displayName(u: User): string | null {
 }
 
 // ---- lists ----
-export const listsForOwner = (ownerId: string) => all<List & { item_count: number }>(
-  `SELECT l.*, (SELECT COUNT(*) FROM items i WHERE i.list_id = l.id) AS item_count
+export const listsForOwner = (ownerId: string) => all<List & { item_count: number; family_code: string | null }>(
+  `SELECT l.*, (SELECT COUNT(*) FROM items i WHERE i.list_id = l.id) AS item_count,
+     (SELECT code FROM share_links s WHERE s.list_id = l.id AND s.kind = 'family') AS family_code
    FROM lists l WHERE owner_id = ? ORDER BY created_at DESC`, ownerId);
 export const getList = (id: number) => one<List>('SELECT * FROM lists WHERE id = ?', id);
 
@@ -218,3 +232,6 @@ export function reserveItem(itemId: number, name: string, email: string | null, 
 export const releaseByVisitor = (itemId: number, visitorId: string) =>
   run('DELETE FROM reservations WHERE item_id = ? AND visitor_id = ?', itemId, visitorId);
 export const releaseByToken = (t: string) => run('DELETE FROM reservations WHERE token = ?', t);
+
+// After everything above is defined.
+refreshSlugs();

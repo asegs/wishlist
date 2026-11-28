@@ -44,8 +44,11 @@ sharedRoutes.get('/shared/:code', (req, res) => {
   if (!found) return notFound(res);
   const { link, list, hidden } = found;
   const vid = visitorId(req, res);
-  const canEdit = link.kind === 'owner' || currentUser(res)?.id === list.owner_id;
+  const isOwner = currentUser(res)?.id === list.owner_id;
+  const canEdit = link.kind === 'owner' || isOwner;
   res.json({
+    // The logged-in owner gets the full editor, even on the family link (see SharedList.svelte).
+    isOwner,
     list: { id: list.id, title: list.title, description: list.description, slug: list.slug, revealed_at: list.revealed_at },
     canEdit,
     // Never an email address: family links can be passed around.

@@ -9,7 +9,7 @@
   import { Skeleton } from '$lib/components/ui/skeleton';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import { toast } from 'svelte-sonner';
-  import { api, ApiError, shareUrl, type Item, type List, type ListLinks, type RevealedReservation } from '$lib/api';
+  import { api, ApiError, sharePath, shareUrl, type Item, type List, type ListLinks, type RevealedReservation } from '$lib/api';
   import { Badge } from '$lib/components/ui/badge';
   import EyeIcon from '@lucide/svelte/icons/eye';
   import { navigate } from '$lib/router.svelte';
@@ -44,6 +44,15 @@
     } catch { /* clipboard blocked: the dialog still has the link to copy */ }
   }
   let missing = $state(false);
+
+  // Keep the address bar on the family link (also after a rename or a new link), so if you copy
+  // it to share, family get the right link. Opening that address while logged in comes back here.
+  // replaceState only: the page stays as it is.
+  $effect(() => {
+    if (!list || !links) return;
+    const path = sharePath(links.family.code, list);
+    if (location.pathname !== path) history.replaceState(history.state, '', path);
+  });
 
   const load = () => api.list(Number(id))
     .then(d => { list = d.list; items = d.items; links = d.links; reservations = d.reservations; })
