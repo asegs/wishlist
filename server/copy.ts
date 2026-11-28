@@ -2,7 +2,8 @@
 // overrides file (COPY_OVERRIDES, /config/copy.json in Docker) is merged on top. The overrides
 // file is re-read when it changes, so edits show up on the next page load, without a restart.
 // The web app gets the merged text from GET /api/copy.
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import defaults from '../copy/en.json' with { type: 'json' };
 
 type Leaves<T, P extends string = ''> = {
@@ -44,6 +45,20 @@ export function getCopy(): Tree {
     merged = defaults;
   }
   return merged;
+}
+
+/**
+ * Write every key with its default text to copy.json.template next to the overrides file, so
+ * there's always an up-to-date list to copy from. Runs at startup, so it matches this version.
+ */
+export function writeTemplate() {
+  const path = join(dirname(overridesPath), 'copy.json.template');
+  try {
+    writeFileSync(path, JSON.stringify(defaults, null, 2) + '\n');
+    console.log(`[copy] wrote every key and its default text to ${path}`);
+  } catch (err) {
+    console.warn(`[copy] couldn't write ${path} (${(err as NodeJS.ErrnoException).code ?? err}); the defaults are in copy/en.json`);
+  }
 }
 
 /** Copy `over` onto `base`. Only keys that exist in base are taken, and only strings for strings. */

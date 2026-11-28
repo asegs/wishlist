@@ -152,7 +152,7 @@ web/src/
 }
 ```
 
-Changes show up on the next page load, without a restart. Server-side text (error messages, emails) updates too. The defaults, with every key, are in `copy/en.json`; on the server, `docker exec wishlist cat /app/copy/en.json` prints them. Overrides aren't type-checked: unknown keys (usually typos) are listed in `docker compose logs`, and if the file isn't valid JSON the app logs the error and uses the defaults. When an update adds new text, it uses the default until you override it.
+Changes show up on the next page load, without a restart. Server-side text (error messages, emails) updates too. Every key with its default text is in `config/copy.json.template`, which the app rewrites each time it starts, so it always matches the running version. Copy the sections you want from it into `copy.json`. (The container runs as uid 1000, so the `config` folder must be writable by it: `chown 1000:1000 config`.) Overrides aren't type-checked: unknown keys (usually typos) are listed in `docker compose logs`, and if the file isn't valid JSON the app logs the error and uses the defaults. When an update adds new text, it uses the default until you override it.
 
 **In the repo (the defaults):** `copy/en.json`, grouped by screen. Components use `t('share.family.title')`. `{name}`-style placeholders are filled in, and keys with `one`/`other` children are plurals (`tn('lists.itemCount', 3)`). These keys are type-checked, so a missing or mistyped key fails `npm run check` and the build. Only developer-facing text (console logs, the lookup debug notes) stays in code.
 

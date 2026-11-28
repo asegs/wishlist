@@ -15,7 +15,8 @@ services:
     volumes:
       - wishlist-data:/data
       # Text overrides: put your changes in ./config/copy.json (see README, "Changing the wording").
-      - ./config:/config:ro
+      # Writable so the app can keep ./config/copy.json.template (every key + default) up to date.
+      - ./config:/config
 
 volumes:
   wishlist-data:

@@ -8,7 +8,7 @@ import { displayName, getUser, setDisplayName, upsertUser } from './db.ts';
 import { ownerRoutes } from './routes/owner.ts';
 import { sharedRoutes } from './routes/shared.ts';
 import { resumePendingLookups } from './jobs.ts';
-import { getCopy, t } from './copy.ts';
+import { getCopy, t, writeTemplate } from './copy.ts';
 
 const app = express();
 app.set('trust proxy', true); // behind Caddy/nginx: lets secure cookies work
@@ -79,6 +79,7 @@ if (existsSync(dist)) {
 app.listen(config.port, () => {
   const lookup = [config.lookup.zenrowsApiKey && 'ZenRows', config.lookup.zyteApiKey && 'Zyte'].filter(Boolean).join(' + ') || 'direct fetch only';
   console.log(`Wishlist listening on :${config.port} (${config.baseUrl}); product lookup: ${lookup}`);
+  writeTemplate(); // config/copy.json.template: every key with its default
   getCopy(); // log overrides, or problems with them, at startup
   resumePendingLookups();
 });
