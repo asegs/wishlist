@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/copy';
   // Add / edit / re-fetch / delete items. Used by the logged-in list editor and by owner links.
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
@@ -29,8 +30,9 @@
         try {
           const updated = await api.getItem(p.id, editCode);
           if (updated.fetch_status === 'incomplete') {
-            const gaps = [!updated.price && 'price', !updated.image_url && 'photo'].filter(Boolean).join(' or ');
-            toast.info(`Couldn't find the ${gaps} for "${updated.title}". Edit it to add your own.`);
+            const missing = !updated.price && !updated.image_url ? t('items.missing.both')
+              : !updated.price ? t('items.missing.price') : t('items.missing.photo');
+            toast.info(t('items.incomplete', { missing, title: updated.title }));
           }
           replace(updated);
         } catch { /* deleted, or offline: try again next tick */ }
@@ -72,7 +74,7 @@
   }
 
   async function remove(item: Item) {
-    if (!confirm(`Delete "${item.title}"?`)) return;
+    if (!confirm(t('items.confirmDelete', { title: item.title }))) return;
     try { await api.deleteItem(item.id, editCode); items = items.filter(i => i.id !== item.id); } catch (err) { fail(err); }
   }
 </script>
@@ -80,28 +82,28 @@
 <div class="grid gap-6">
   <div class="flex flex-col gap-2 sm:flex-row">
     <form onsubmit={addByUrl} class="flex flex-1 gap-2">
-      <Input type="url" bind:value={url} placeholder="Paste a product link…" required class="bg-background" />
+      <Input type="url" bind:value={url} placeholder={t('items.pasteLink')} required class="bg-background" />
       <Button type="submit" disabled={adding}>
-        {#if adding}<LoaderIcon class="animate-spin" /> Fetching…{:else}Add{/if}
+        {#if adding}<LoaderIcon class="animate-spin" />{:else}{t('items.add')}{/if}
       </Button>
     </form>
-    <Button variant="outline" onclick={() => openDialog()}>Add by hand</Button>
+    <Button variant="outline" onclick={() => openDialog()}>{t('items.addByHand')}</Button>
   </div>
 
   {#if items.length === 0}
-    <p class="py-10 text-center text-muted-foreground">No items yet. Paste a link above to get started.</p>
+    <p class="py-10 text-center text-muted-foreground">{t('items.empty')}</p>
   {:else}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {#each items as item (item.id)}
         <ItemCard {item}>
           <div class="flex gap-1">
-            <Button variant="outline" size="sm" onclick={() => openDialog(item)}><PencilIcon /> Edit</Button>
+            <Button variant="outline" size="sm" onclick={() => openDialog(item)}><PencilIcon /> {t('common.edit')}</Button>
             {#if item.url}
-              <Button variant="ghost" size="icon-sm" onclick={() => refresh(item)} aria-label="Re-fetch details" title="Re-fetch details">
+              <Button variant="ghost" size="icon-sm" onclick={() => refresh(item)} aria-label={t('items.refresh')} title={t('items.refresh')}>
                 <RefreshIcon class={refreshing === item.id ? 'animate-spin' : ''} />
               </Button>
             {/if}
-            <Button variant="ghost" size="icon-sm" onclick={() => remove(item)} aria-label="Delete" title="Delete"><TrashIcon /></Button>
+            <Button variant="ghost" size="icon-sm" onclick={() => remove(item)} aria-label={t('common.delete')} title={t('common.delete')}><TrashIcon /></Button>
           </div>
         </ItemCard>
       {/each}

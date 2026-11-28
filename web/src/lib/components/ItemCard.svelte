@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/copy';
   import type { Snippet } from 'svelte';
   import * as Card from '$lib/components/ui/card';
   import GiftIcon from '@lucide/svelte/icons/gift';
@@ -14,8 +15,8 @@
     {#if item.fetch_status === 'pending'}
       <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/80 p-4 text-center backdrop-blur-[1px]">
         <LoaderIcon class="size-6 animate-spin text-muted-foreground" />
-        <p class="text-sm font-medium">Fetching details…</p>
-        <p class="text-xs text-muted-foreground">Some shops are slow. Check back in a minute.</p>
+        <p class="text-sm font-medium">{t('items.fetching')}</p>
+        <p class="text-xs text-muted-foreground">{t('items.fetchingHint')}</p>
       </div>
     {/if}
     {#if item.image_url}

@@ -1,0 +1,133 @@
+{
+  "app": {
+    "name": "Wishlist"
+  },
+  "nav": {
+    "myLists": "My lists",
+    "logIn": "Log in",
+    "signUp": "Sign up",
+    "logOut": "Log out"
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "goHome": "Go home",
+    "optional": "optional"
+  },
+  "landing": {
+    "title": "Wishlists without the spoilers",
+    "subtitle": "Add gifts from any shop and share one link. Family can reserve things without signing up, and you'll never see what's been picked.",
+    "start": "Start a list",
+    "logIn": "Log in"
+  },
+  "lists": {
+    "title": "My lists",
+    "greeting": "Hi, {name}",
+    "greetingNoName": "Hi there",
+    "newList": "New list",
+    "empty": "No lists yet. Start one above.",
+    "itemCount": {
+      "one": "{count} item",
+      "other": "{count} items"
+    },
+    "suggest": {
+      "christmas": "Christmas {year}",
+      "birthday": "Birthday {year}"
+    }
+  },
+  "editor": {
+    "settings": "Settings",
+    "settingsTitle": "List settings",
+    "name": "Name",
+    "description": "Description",
+    "deleteList": "Delete list",
+    "confirmDeleteList": "Delete this list and all its links? This can't be undone."
+  },
+  "items": {
+    "pasteLink": "Paste a product link",
+    "add": "Add",
+    "addByHand": "Add by hand",
+    "empty": "Nothing here yet. Paste a link to add your first item.",
+    "refresh": "Refresh details",
+    "confirmDelete": "Delete “{title}”?",
+    "fetching": "Fetching details…",
+    "fetchingHint": "Some shops are slow. Check back in a minute.",
+    "incomplete": "Couldn't find the {missing} for “{title}”. Edit the item to add it.",
+    "missing": {
+      "price": "price",
+      "photo": "photo",
+      "both": "price or photo"
+    }
+  },
+  "itemDialog": {
+    "addTitle": "Add an item",
+    "addDetail": "Anything you fill in here replaces what we find on the page.",
+    "editTitle": "Edit item",
+    "link": "Link",
+    "name": "Name",
+    "price": "Price",
+    "pricePlaceholder": "$20",
+    "image": "Image URL",
+    "notes": "Notes",
+    "notesPlaceholder": "Size, colour, anything that helps"
+  },
+  "share": {
+    "title": "Share",
+    "detail": "Make a link when you need one. You can revoke any link later.",
+    "family": {
+      "title": "Generate family link",
+      "detail": "For everyone else. They can see what's taken and reserve gifts, no account needed.",
+      "badge": "Family"
+    },
+    "mine": {
+      "title": "Generate my link",
+      "detail": "Just for you. Edit your list without logging in, and never see what's been reserved.",
+      "warning": "Don't share it.",
+      "badge": "Mine"
+    },
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "revoke": "Revoke",
+    "confirmRevoke": "Revoke this link? Anyone using it will lose access.",
+    "revoked": "Link revoked"
+  },
+  "shared": {
+    "ownersList": "{name}'s wishlist",
+    "list": "Wishlist",
+    "mine": {
+      "title": "This is your private link",
+      "detail": "You can edit your list here, and reservations stay hidden. Send family a family link instead."
+    },
+    "hidden": {
+      "title": "No spoilers",
+      "detail": "Reservations are hidden here, so everything shows as available."
+    },
+    "empty": "Nothing on this list yet.",
+    "reserve": "Reserve",
+    "reservedByYou": "Reserved by you",
+    "reservedBy": "Reserved by {name}",
+    "undo": "Undo",
+    "reserveTitle": "Reserve “{title}”",
+    "reserveDetail": "Others will see it's taken. The list owner won't.",
+    "yourName": "Your name",
+    "email": "Email",
+    "emailPlaceholder": "To cancel from another device",
+    "reserved": "Reserved",
+    "reservedEmailed": "Reserved. We've emailed you a link in case you need to cancel."
+  },
+  "reservation": {
+    "title": "Your reservation",
+    "detail": "{name}, you reserved this on “{list}”.",
+    "cancel": "Cancel reservation",
+    "cancelledTitle": "Reservation cancelled",
+    "cancelledDetail": "Someone else can reserve it now.",
+    "missing": "This reservation no longer exists."
+  },
+  "notFound": {
+    "title": "Not found",
+    "detail": "This page doesn't exist, or the link was revoked."
+  }
+}

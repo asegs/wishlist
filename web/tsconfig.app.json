@@ -20,7 +20,8 @@
       "$lib/*": [
         "./src/lib/*"
       ]
-    }
+    },
+    "resolveJsonModule": true
   },
   "include": [
     "src/**/*.ts",

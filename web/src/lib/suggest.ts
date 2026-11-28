@@ -1,4 +1,5 @@
 import type { List } from './api';
+import { t } from './copy';
 
 const CHRISTMASY = /christmas|xmas|x-mas|holiday|noel|navidad|weihnacht/i;
 
@@ -22,5 +23,5 @@ export function suggestListName(lists: Pick<List, 'title' | 'created_at'>[], now
     return created >= seasonStart && created <= christmas;
   });
 
-  return inSeason && !hasChristmasList ? `Christmas ${year}` : `Birthday ${year}`;
+  return t(inSeason && !hasChristmasList ? 'lists.suggest.christmas' : 'lists.suggest.birthday', { year });
 }

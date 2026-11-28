@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/copy';
   import { Button } from '$lib/components/ui/button';
   import { Skeleton } from '$lib/components/ui/skeleton';
   import { toast } from 'svelte-sonner';
@@ -21,19 +22,19 @@
 
 {#if cancelled}
   <div class="py-24 text-center">
-    <h1 class="text-2xl font-semibold">Reservation cancelled</h1>
-    <p class="mt-2 text-muted-foreground">The item is available for others to reserve again.</p>
+    <h1 class="text-2xl font-semibold">{t('reservation.cancelledTitle')}</h1>
+    <p class="mt-2 text-muted-foreground">{t('reservation.cancelledDetail')}</p>
   </div>
 {:else if missing}
-  <NotFound message="This reservation doesn't exist any more." />
+  <NotFound message={t('reservation.missing')} />
 {:else if !data}
   <Skeleton class="h-64 w-full" />
 {:else}
   <div class="mx-auto max-w-sm">
-    <h1 class="text-2xl font-semibold tracking-tight">Your reservation</h1>
-    <p class="mb-6 text-muted-foreground">{data.name}, you reserved this on "{data.listTitle}".</p>
+    <h1 class="text-2xl font-semibold tracking-tight">{t('reservation.title')}</h1>
+    <p class="mb-6 text-muted-foreground">{t('reservation.detail', { name: data.name, list: data.listTitle })}</p>
     <ItemCard item={data.item}>
-      <Button variant="destructive" class="w-full" onclick={cancel}>Cancel my reservation</Button>
+      <Button variant="destructive" class="w-full" onclick={cancel}>{t('reservation.cancel')}</Button>
     </ItemCard>
   </div>
 {/if}

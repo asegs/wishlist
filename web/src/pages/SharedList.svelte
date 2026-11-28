@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/copy';
   import * as Alert from '$lib/components/ui/alert';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Badge } from '$lib/components/ui/badge';
@@ -40,7 +41,7 @@
     try {
       await api.reserve(code, reserving!.id, name, email);
       localStorage.setItem('wishlist:name', name);
-      toast.success(email ? "Reserved! We've emailed you a link to cancel if needed." : 'Reserved!');
+      toast.success(email ? t('shared.reservedEmailed') : t('shared.reserved'));
       reserving = null;
     } catch (err) { toast.error((err as Error).message); }
     finally { busy = false; await load(); }
@@ -60,31 +61,28 @@
   <div class="mb-6">
     <h1 class="text-2xl font-semibold tracking-tight">{data.list.title}</h1>
     <p class="text-muted-foreground">
-      {data.ownerName ? `${data.ownerName}'s wishlist` : 'Wishlist'}{data.list.description ? ` · ${data.list.description}` : ''}
+      {data.ownerName ? t('shared.ownersList', { name: data.ownerName }) : t('shared.list')}{data.list.description ? ` · ${data.list.description}` : ''}
     </p>
   </div>
 
   {#if data.canEdit}
     <Alert.Root class="mb-6 border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
       <EyeOffIcon />
-      <Alert.Title>This is your private link</Alert.Title>
-      <Alert.Description class="text-current/80">
-        You can add, edit and remove items here without logging in, and reservations are hidden.
-        Don't share this link. Send family a family link instead.
-      </Alert.Description>
+      <Alert.Title>{t('shared.mine.title')}</Alert.Title>
+      <Alert.Description class="text-current/80">{t('shared.mine.detail')}</Alert.Description>
     </Alert.Root>
   {:else if data.hidden}
     <Alert.Root class="mb-6">
       <EyeOffIcon />
-      <Alert.Title>Spoiler-free view</Alert.Title>
-      <Alert.Description>Reservations are hidden here, so everything shows as available. No peeking!</Alert.Description>
+      <Alert.Title>{t('shared.hidden.title')}</Alert.Title>
+      <Alert.Description>{t('shared.hidden.detail')}</Alert.Description>
     </Alert.Root>
   {/if}
 
   {#if data.canEdit}
     <EditableItems listId={data.list.id} bind:items={data.items} editCode={code} />
   {:else if data.items.length === 0}
-    <p class="py-10 text-center text-muted-foreground">Nothing on this list yet.</p>
+    <p class="py-10 text-center text-muted-foreground">{t('shared.empty')}</p>
   {:else}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {#each data.items as item (item.id)}
@@ -93,13 +91,13 @@
           {#if data.reservations}
             {#if r?.mine}
               <div class="flex items-center justify-between gap-2">
-                <Badge><CheckIcon /> Reserved by you</Badge>
-                <Button variant="ghost" size="sm" onclick={() => release(item)}>Undo</Button>
+                <Badge><CheckIcon /> {t('shared.reservedByYou')}</Badge>
+                <Button variant="ghost" size="sm" onclick={() => release(item)}>{t('shared.undo')}</Button>
               </div>
             {:else if r}
-              <Badge variant="secondary">Reserved by {r.name}</Badge>
+              <Badge variant="secondary">{t('shared.reservedBy', { name: r.name })}</Badge>
             {:else}
-              <Button class="w-full" onclick={() => openReserve(item)}>Reserve</Button>
+              <Button class="w-full" onclick={() => openReserve(item)}>{t('shared.reserve')}</Button>
             {/if}
           {/if}
         </ItemCard>
@@ -111,17 +109,17 @@
     <Dialog.Content>
       <form onsubmit={reserve} class="grid gap-4">
         <Dialog.Header>
-          <Dialog.Title>Reserve "{reserving?.title}"</Dialog.Title>
-          <Dialog.Description>Others will see it's taken. The list owner won't.</Dialog.Description>
+          <Dialog.Title>{t('shared.reserveTitle', { title: reserving?.title ?? '' })}</Dialog.Title>
+          <Dialog.Description>{t('shared.reserveDetail')}</Dialog.Description>
         </Dialog.Header>
-        <div class="grid gap-2"><Label for="r-name">Your name</Label><Input id="r-name" bind:value={name} required /></div>
+        <div class="grid gap-2"><Label for="r-name">{t('shared.yourName')}</Label><Input id="r-name" bind:value={name} required /></div>
         <div class="grid gap-2">
-          <Label for="r-email">Email <span class="font-normal text-muted-foreground">(optional)</span></Label>
-          <Input id="r-email" type="email" bind:value={email} placeholder="So you can cancel from another device" />
+          <Label for="r-email">{t('shared.email')} <span class="font-normal text-muted-foreground">({t('common.optional')})</span></Label>
+          <Input id="r-email" type="email" bind:value={email} placeholder={t('shared.emailPlaceholder')} />
         </div>
         <Dialog.Footer>
-          <Button type="button" variant="outline" onclick={() => (reserving = null)}>Cancel</Button>
-          <Button type="submit" disabled={busy}>Reserve</Button>
+          <Button type="button" variant="outline" onclick={() => (reserving = null)}>{t('common.cancel')}</Button>
+          <Button type="submit" disabled={busy}>{t('shared.reserve')}</Button>
         </Dialog.Footer>
       </form>
     </Dialog.Content>

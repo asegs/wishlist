@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/copy';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
@@ -40,7 +41,7 @@
     try { list = await api.updateList(list!.id, settings); settingsOpen = false; } catch (err) { fail(err); }
   }
   async function deleteList() {
-    if (!confirm('Delete this whole list and all its links?')) return;
+    if (!confirm(t('editor.confirmDeleteList'))) return;
     try { await api.deleteList(list!.id); navigate('/'); } catch (err) { fail(err); }
   }
 </script>
@@ -56,7 +57,7 @@
       <h1 class="text-2xl font-semibold tracking-tight">{list.title}</h1>
       {#if list.description}<p class="text-muted-foreground">{list.description}</p>{/if}
     </div>
-    <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> Settings</Button>
+    <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
   </div>
 
   <div class="grid gap-6">
@@ -69,12 +70,12 @@
   <Dialog.Root bind:open={settingsOpen}>
     <Dialog.Content>
       <form onsubmit={saveSettings} class="grid gap-4">
-        <Dialog.Header><Dialog.Title>List settings</Dialog.Title></Dialog.Header>
-        <div class="grid gap-2"><Label for="s-title">Name</Label><Input id="s-title" bind:value={settings.title} required /></div>
-        <div class="grid gap-2"><Label for="s-desc">Description</Label><Textarea id="s-desc" bind:value={settings.description} /></div>
+        <Dialog.Header><Dialog.Title>{t('editor.settingsTitle')}</Dialog.Title></Dialog.Header>
+        <div class="grid gap-2"><Label for="s-title">{t('editor.name')}</Label><Input id="s-title" bind:value={settings.title} required /></div>
+        <div class="grid gap-2"><Label for="s-desc">{t('editor.description')}</Label><Textarea id="s-desc" bind:value={settings.description} /></div>
         <Dialog.Footer class="sm:justify-between">
-          <Button type="button" variant="destructive" onclick={deleteList}>Delete list</Button>
-          <Button type="submit">Save</Button>
+          <Button type="button" variant="destructive" onclick={deleteList}>{t('editor.deleteList')}</Button>
+          <Button type="submit">{t('common.save')}</Button>
         </Dialog.Footer>
       </form>
     </Dialog.Content>
