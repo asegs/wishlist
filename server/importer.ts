@@ -1,112 +1,46 @@
-// One-off import of a list from mywishlist.online. Its list pages embed every item as JSON
-// (`var wishlist_products = {...}`), with name, price, currency and photo. The shop link is behind
-// a redirect page (/x/<shop>/<id>), which we follow to get the real product URL.
+// One-off import of a wishlist from another site, into a new or existing list. The site isn't
+// named in the UI: you paste a link, and it either matches one of SOURCES or is "unsupported".
+// To support another site, add an ImportSource (see importers/mywishlist.ts) to SOURCES.
 //
 // Reservations aren't carried over: imported items start unreserved, so family can reserve them
 // again here. Whether something was reserved there isn't stored either, to keep lists spoiler-free.
-import * as cheerio from 'cheerio';
 import * as db from './db.ts';
 import { itemKey } from './rollover.ts';
-import { formatPrice } from './scrape.ts';
+import type { ImportSource } from './importers/util.ts';
+import { mywishlist } from './importers/mywishlist.ts';
 
-const SITE = 'mywishlist.online';
-const UA = 'Mozilla/5.0 (compatible; wishlist-import)';
+const SOURCES: ImportSource[] = [mywishlist];
 
-export class ImportError extends Error {}
-
-export interface ImportedFrom { site: string; listUrl: string; listTitle: string; itemId: number; at: string }
-
-interface SourceItem { id: number; title: string; notes: string | null; price: string | null; imageUrl: string | null; redirect: string | null }
-
-/** The list's URL if it's a mywishlist.online list link, e.g. https://mywishlist.online/w/ikhayc/some-name */
-export function parseListUrl(input: string): URL | null {
-  try {
-    const u = new URL(input.trim());
-    const ok = (u.protocol === 'https:' || u.protocol === 'http:')
-      && u.hostname.replace(/^www\./, '') === SITE && /^\/w\/[\w-]+(\/[^/]*)?\/?$/.test(u.pathname);
-    return ok ? new URL(`https://${SITE}${u.pathname}`) : null;
-  } catch { return null; }
+/** Why an import failed, as a copy key under import.errors. */
+export class ImportError extends Error {
+  reason: 'unsupported' | 'failed' | 'empty';
+  constructor(reason: ImportError['reason']) { super(reason); this.reason = reason; }
 }
 
-async function get(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html' }, signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
-}
+export interface ImportedFrom { site: string; listUrl: string; listTitle: string; itemId: string | number; at: string }
 
-/** Read the list title and items from a list page. */
-export function parseListPage(html: string): { title: string | null; items: SourceItem[] } {
-  const $ = cheerio.load(html);
-  const title = $('h1').first().text().trim() || $('meta[property="og:title"]').attr('content')?.trim() || null;
-  const json = /var wishlist_products\s*=\s*(\{.*?\});\s*$/m.exec(html)?.[1];
-  if (!json) return { title, items: [] };
-  const products: Record<string, any> = JSON.parse(json);
-  const items = Object.values(products).map((p): SourceItem => {
-    const amount = typeof p.price === 'string' || typeof p.price === 'number' ? String(p.price).trim() : '';
-    return {
-      id: Number(p.id),
-      title: String(p.title ?? '').trim().slice(0, 300) || 'Untitled',
-      notes: typeof p.description === 'string' && p.description.trim() ? p.description.trim().slice(0, 2000) : null,
-      price: amount && Number(amount) > 0 ? formatPrice(amount, p.currency || undefined) : null,
-      imageUrl: httpUrl(p.image?.url),
-      redirect: httpUrl(p.redirect_url),
-    };
-  });
-  return { title, items };
-}
-
-/** Where a /x/... redirect page sends you: a meta refresh (or location.href) to the shop. */
-async function resolveRedirect(redirect: string): Promise<string | null> {
-  const html = await get(redirect);
-  const target = /http-equiv="refresh"\s+content="\d+;\s*url=([^"]+)"/i.exec(html)?.[1]
-    ?? /location\.href\s*=\s*'([^']+)'/.exec(html)?.[1];
-  return target ? cleanShopUrl(cheerio.load(`<p>${target}</p>`)('p').text()) : null;
-}
-
-const TRACKING = /^(tag|linkcode|ascsubtag|creative|creativeasin|camp|ref|ref_|utm_\w+)$/i;
-
-/** Unwrap affiliate redirectors (…?url=https%3A%2F%2Fshop…) and drop tracking parameters. */
-export function cleanShopUrl(input: string): string | null {
+/** The source that handles this link, and the list's canonical URL, or null if none does. */
+export function findSource(input: string): { source: ImportSource; url: URL } | null {
   let u: URL;
-  try { u = new URL(input); } catch { return null; }
-  for (let i = 0; i < 3; i++) {
-    const inner = ['url', 'u', 'murl', 'dest'].map(k => httpUrl(u.searchParams.get(k))).find(Boolean);
-    if (!inner) break;
-    u = new URL(inner);
+  try { u = new URL(input.trim()); } catch { return null; }
+  for (const source of SOURCES) {
+    const url = source.match(u);
+    if (url) return { source, url };
   }
-  for (const key of [...u.searchParams.keys()]) if (TRACKING.test(key)) u.searchParams.delete(key);
-  return httpUrl(u.href);
+  return null;
 }
 
-function httpUrl(v: unknown): string | null {
-  if (typeof v !== 'string' || !v) return null;
-  try {
-    const u = new URL(v);
-    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
-  } catch { return null; }
-}
-
-/** Run fn over items, a few at a time, so we're polite to the source site. */
-async function eachLimited<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
-  const queue = [...items];
-  await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) await fn(next);
-  }));
-}
-
-/** Fetch a list from mywishlist.online. Throws ImportError with a reason the user can act on. */
+/** Fetch a list from a supported site. Throws ImportError with a reason the user can act on. */
 export async function fetchSourceList(input: string) {
-  const url = parseListUrl(input);
-  if (!url) throw new ImportError('badUrl');
+  const found = findSource(input);
+  if (!found) throw new ImportError('unsupported');
   let page;
-  try { page = parseListPage(await get(url.href)); } catch { throw new ImportError('failed'); }
+  try { page = await found.source.fetchList(found.url); } catch (err) {
+    console.error(`[import] ${found.url.href}:`, err);
+    throw new ImportError('failed');
+  }
   if (!page.items.length) throw new ImportError('empty');
-
-  const links = new Map<number, string | null>();
-  await eachLimited(page.items, 4, async item => {
-    links.set(item.id, item.redirect ? await resolveRedirect(item.redirect).catch(() => null) : null);
-  });
-  return { url: url.href, title: page.title, items: page.items.map(i => ({ ...i, url: links.get(i.id) ?? null })) };
+  return { site: found.source.name, url: found.url.href, ...page };
 }
 
 /**
@@ -115,16 +49,17 @@ export async function fetchSourceList(input: string) {
  */
 export function addImported(listId: number, source: Awaited<ReturnType<typeof fetchSourceList>>) {
   const existing = db.itemsForList(listId);
-  const seen = new Set([...existing.map(itemKey), ...existing.map(i => `title:${i.title.trim().toLowerCase()}`)]);
+  const titleKey = (title: string) => `title:${title.trim().toLowerCase()}`;
+  const seen = new Set([...existing.map(itemKey), ...existing.map(i => titleKey(i.title))]);
   const at = new Date().toISOString();
   const added: db.Item[] = [];
   let skipped = 0;
   for (const s of source.items) {
-    const keys = [itemKey(s), `title:${s.title.trim().toLowerCase()}`];
+    const keys = [itemKey(s), titleKey(s.title)];
     if (keys.some(k => seen.has(k))) { skipped++; continue; }
     keys.forEach(k => seen.add(k));
     const item = db.createItem(listId, { url: s.url, title: s.title, price: s.price, image_url: s.imageUrl, notes: s.notes });
-    const importedFrom: ImportedFrom = { site: SITE, listUrl: source.url, listTitle: source.title ?? '', itemId: s.id, at };
+    const importedFrom: ImportedFrom = { site: source.site, listUrl: source.url, listTitle: source.title ?? '', itemId: s.id, at };
     db.setFetchStatusAndInfo(item.id, s.price && s.imageUrl ? 'done' : 'incomplete', { importedFrom });
     added.push(db.getItem(item.id)!);
   }

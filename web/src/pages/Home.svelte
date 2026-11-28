@@ -16,6 +16,7 @@
   import ImportDialog from '$lib/components/ImportDialog.svelte';
   import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
   import UserIcon from '@lucide/svelte/icons/user';
+  import ImportIcon from '@lucide/svelte/icons/import';
 
   let nameOpen = $state(false);
   let importOpen = $state(false);
@@ -67,6 +68,9 @@
           title={suggestion ? t('lists.suggested') : undefined} class={title || !suggestion ? '' : 'pl-8'} />
       </div>
       <Button type="submit"><PlusIcon /> {t('lists.newList')}</Button>
+      <Button type="button" variant="outline" onclick={() => (importOpen = true)} title={t('import.buttonTitle')}>
+        <ImportIcon /> {t('import.button')}
+      </Button>
     </form>
   </div>
 
@@ -101,11 +105,6 @@
           </Card.Root>
         </a>
       {/each}
-    </div>
-  {/if}
-  {#if lists !== null}
-    <div class="mt-8 text-center">
-      <Button variant="link" size="sm" class="text-muted-foreground" onclick={() => (importOpen = true)}>{t('import.link')}</Button>
     </div>
   {/if}
   <ImportDialog bind:open={importOpen} lists={lists ?? []} ondone={r => navigate(`/lists/${r.list.id}`)} />

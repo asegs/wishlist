@@ -12,7 +12,7 @@ import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
 import { t } from '../copy.ts';
 import * as notify from '../notify.ts';
 import * as rollover from '../rollover.ts';
-import { addImported, fetchSourceList, ImportError } from '../importer.ts';
+import { addImported, fetchSourceList, findSource, ImportError } from '../importer.ts';
 
 export const ownerRoutes = Router();
 
@@ -98,7 +98,12 @@ ownerRoutes.post('/lists/:id/rollover', apiAuth, (req, res) => {
   res.status(201).json(rollover.rollOver(currentUser(res)!.id, list.id, ids));
 });
 
-// ---- import: a one-off copy of a list from mywishlist.online ----
+// ---- import: a one-off copy of a list from another wishlist site ----
+
+/** Whether a link is from a site we can import from, so the form can say so as you type. */
+ownerRoutes.post('/import/check', apiAuth, (req, res) => {
+  res.json({ supported: !!findSource(String(req.body?.url ?? '')) });
+});
 
 /** Body: { url, listId? }. Adds to listId if given (skipping items already there), else makes a
  *  new list named after the source. */
@@ -108,9 +113,9 @@ ownerRoutes.post('/import', apiAuth, async (req, res) => {
   if (req.body?.listId != null && !target) return notFound(res);
   let source;
   try { source = await fetchSourceList(String(req.body?.url ?? '')); } catch (err) {
-    const reason = err instanceof ImportError ? err.message : 'failed';
+    const reason = err instanceof ImportError ? err.reason : 'failed';
     if (!(err instanceof ImportError)) console.error('[import]', err);
-    return res.status(400).json({ error: t(`import.errors.${reason as 'badUrl' | 'failed' | 'empty'}`) });
+    return res.status(400).json({ error: t(`import.errors.${reason}`), reason });
   }
   const list = target ?? db.createList(owner.id, (source.title ?? t('import.untitled')).slice(0, 120), null);
   const { added, skipped } = addImported(list.id, source);

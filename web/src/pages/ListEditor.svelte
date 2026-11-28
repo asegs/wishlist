@@ -18,7 +18,6 @@
   import ShareIcon from '@lucide/svelte/icons/share-2';
   import ImportIcon from '@lucide/svelte/icons/import';
   import RolloverDialog from '$lib/components/RolloverDialog.svelte';
-  import ImportDialog from '$lib/components/ImportDialog.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
   import { askAfterClosing } from '$lib/confirm.svelte';
@@ -31,12 +30,6 @@
   let shareOpen = $state(false);
   let reservations = $state<RevealedReservation[] | null>(null);
   let rolloverOpen = $state(false);
-  let importOpen = $state(false);
-  /** From the Roll over dialog: close it first (two dialogs at once fight over focus). */
-  function openImport() {
-    rolloverOpen = false;
-    setTimeout(() => (importOpen = true), 250);
-  }
   // Roll over only makes sense if there are other lists to bring items from.
   let hasOtherLists = $state(false);
   api.lists().then(ls => (hasOtherLists = ls.length > 1)).catch(() => {});
@@ -106,11 +99,9 @@
       {#if list.description}<p class="text-muted-foreground">{list.description}</p>{/if}
     </div>
     <div class="flex shrink-0 gap-2">
-      {#if hasOtherLists}
-        <Button variant="outline" size="sm" onclick={() => (rolloverOpen = true)} title={t('rollover.button')}>
-          <ImportIcon /> {t('rollover.short')}
-        </Button>
-      {/if}
+      <Button variant="outline" size="sm" onclick={() => (rolloverOpen = true)} title={t('rollover.button')}>
+        <ImportIcon /> {t('rollover.short')}
+      </Button>
       <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
       <Button size="sm" onclick={share}><ShareIcon /> {t('share.button')}</Button>
     </div>
@@ -136,8 +127,7 @@
 
 
   {#if links}<ShareDialog bind:open={shareOpen} {list} bind:links />{/if}
-  <RolloverDialog bind:open={rolloverOpen} listId={list.id} ondone={added => (items = [...items, ...added])} onimport={openImport} />
-  <ImportDialog bind:open={importOpen} listId={list.id} ondone={r => (items = [...items, ...r.added])} />
+  <RolloverDialog bind:open={rolloverOpen} listId={list.id} {hasOtherLists} ondone={added => (items = [...items, ...added])} />
 
   <Dialog.Root bind:open={settingsOpen}>
     <Dialog.Content>

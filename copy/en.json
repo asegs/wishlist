@@ -270,14 +270,19 @@
       "detail": "Bring over anything from your other lists that nobody got you.",
       "action": "Roll over items"
     },
-    "selectedOf": "{selected} of {total}"
+    "selectedOf": "{selected} of {total}",
+    "tabs": {
+      "lists": "From my lists",
+      "link": "From a link"
+    }
   },
   "import": {
-    "link": "Import from mywishlist.online",
+    "button": "Import",
+    "buttonTitle": "Import a wishlist from another site",
     "title": "Import a wishlist",
-    "detail": "Paste the link to a list on mywishlist.online. Its items are copied in, including ones already reserved there, so family can reserve them again here. Anything already on the list is skipped.",
-    "urlLabel": "Link to the list",
-    "urlPlaceholder": "https://mywishlist.online/w/…",
+    "detail": "Paste a link to a wishlist on another site. Its items are copied in, including any already reserved there, so they can be reserved again here. Anything already on the list is skipped.",
+    "urlLabel": "Link to the wishlist",
+    "urlPlaceholder": "https://…",
     "into": "Add to",
     "newList": "A new list",
     "submit": "Import",
@@ -292,9 +297,9 @@
       "other": "{count} were already on the list"
     },
     "errors": {
-      "badUrl": "That doesn't look like a mywishlist.online list link. It should look like https://mywishlist.online/w/abcd/list-name.",
-      "failed": "Couldn't open that list. Check the link works, then try again.",
-      "empty": "That list has no items to import."
+      "unsupported": "Unsupported third party wishlist",
+      "failed": "Couldn't open that wishlist. Check the link works, then try again.",
+      "empty": "That wishlist has no items to import."
     }
   }
 }

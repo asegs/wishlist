@@ -19,9 +19,13 @@ When the gifts are opened, **Settings → Reveal who got what** permanently mark
 
 If you have more than one list, the **Roll over** button next to Share (and a prompt on empty lists) copies items **nobody reserved** from your other lists into this one. You tick the lists and the individual items to bring over. Because seeing what's left over can hint at what people got you, it warns first, and only then shows which lists have anything to bring over. Lists where everything was reserved, or whose leftovers are already here, are left out. Items count as already here if they link to the same page (tracking parameters ignored) or, without a link, have the same name. The old lists aren't changed. Logic: `server/rollover.ts`.
 
-## Importing from mywishlist.online
+## Importing from other wishlist sites
 
-A one-off move: **Import from mywishlist.online** (a small link at the bottom of My lists, and in the Roll over dialog) takes a list link like `https://mywishlist.online/w/abcd/list-name` and copies its items, with name, price, photo and description, into a new or existing list. Items with the same name or link as one already there are skipped. Items reserved there come in unreserved, so they can be reserved again here, and whether they were reserved isn't kept. Links are followed through mywishlist.online's redirect, and affiliate wrappers and tracking tags are removed. Photos still load from mywishlist.online's image host. No lookup runs, and Lookup details says the item was imported. Logic: `server/importer.ts`.
+A one-off move from another site. **Import** (next to New list on My lists) and the **From a link** tab in **Roll over** (shown on every list) take a link to a wishlist elsewhere. They copy its items, with name, price, photo and description, into a new or existing list. The UI doesn't name any site: as you type, the server checks the link against the sites it supports, and anything else shows "Unsupported third party wishlist" in red.
+
+Supported now: mywishlist.online (`/w/<code>/<name>` links). To add a site, write an `ImportSource` in `server/importers/` (see `mywishlist.ts`) and add it to `SOURCES` in `server/importer.ts`.
+
+Items with the same name or link as one already there are skipped. Items reserved on the other site come in unreserved, so they can be reserved again here, and whether they were reserved isn't kept. Shop links are unwrapped from redirects and affiliate wrappers, and tracking tags are removed. Photos still load from the other site's image host. No lookup runs, and Lookup details says where the item was imported from.
 
 ## Stack
 

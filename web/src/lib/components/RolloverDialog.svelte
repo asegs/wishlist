@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Roll over: warn first (what's left over hints at what was reserved), then pick lists.
+  // Roll over, with two tabs: from my lists (warn first, since what's left over hints at what was
+  // reserved, then pick items), or from a link to another site's wishlist.
   import { t, tn } from '$lib/copy';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
@@ -10,14 +11,17 @@
   import { toast } from 'svelte-sonner';
   import { LONG_TOAST } from '$lib/utils';
   import { api, type Item } from '$lib/api';
+  import ImportForm from './ImportForm.svelte';
 
-  let { open = $bindable(false), listId, ondone, onimport }: {
+  let { open = $bindable(false), listId, hasOtherLists, ondone }: {
     open?: boolean;
     listId: number;
+    /** Without other lists there's nothing to roll over, so it opens on the link tab. */
+    hasOtherLists: boolean;
     ondone: (items: Item[]) => void;
-    /** Switch to importing from another site (kept low-key, at the bottom of this dialog). */
-    onimport?: () => void;
   } = $props();
+
+  let tab = $state<'lists' | 'link'>('lists');
 
   type Candidate = Awaited<ReturnType<typeof api.rolloverCandidates>>[number];
   let step = $state<'warn' | 'pick'>('warn');
@@ -26,7 +30,7 @@
   let busy = $state(false);
 
   // Start from the warning every time the dialog opens.
-  $effect(() => { if (open) { step = 'warn'; candidates = null; selected = []; } });
+  $effect(() => { if (open) { tab = hasOtherLists ? 'lists' : 'link'; step = 'warn'; candidates = null; selected = []; } });
 
   async function proceed() {
     step = 'pick';
@@ -67,7 +71,18 @@
 
 <Dialog.Root bind:open>
   <Dialog.Content class="sm:max-w-lg">
-    {#if step === 'warn'}
+    <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm font-medium" role="tablist">
+      {#each [['lists', t('rollover.tabs.lists')], ['link', t('rollover.tabs.link')]] as [id, label] (id)}
+        <button type="button" role="tab" aria-selected={tab === id} onclick={() => (tab = id as typeof tab)}
+          class="rounded-md px-3 py-1.5 transition-colors {tab === id ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}">
+          {label}
+        </button>
+      {/each}
+    </div>
+    {#if tab === 'link'}
+      <Dialog.Header><Dialog.Title>{t('import.title')}</Dialog.Title></Dialog.Header>
+      <ImportForm {listId} oncancel={() => (open = false)} ondone={r => { open = false; ondone(r.added); }} />
+    {:else if step === 'warn'}
       <Dialog.Header>
         <Dialog.Title class="flex items-center gap-2">
           <TriangleAlertIcon class="size-5 text-amber-500" /> {t('rollover.warnTitle')}
@@ -75,9 +90,6 @@
         <Dialog.Description>{t('rollover.warnDetail')}</Dialog.Description>
       </Dialog.Header>
       <Dialog.Footer>
-        {#if onimport}
-          <Button variant="link" size="sm" class="mr-auto px-0 text-muted-foreground" onclick={onimport}>{t('import.link')}</Button>
-        {/if}
         <Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
         <Button onclick={proceed}>{t('rollover.continue')}</Button>
       </Dialog.Footer>
@@ -127,9 +139,6 @@
         </div>
       {/if}
       <Dialog.Footer>
-        {#if onimport}
-          <Button variant="link" size="sm" class="mr-auto px-0 text-muted-foreground" onclick={onimport}>{t('import.link')}</Button>
-        {/if}
         <Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
         {#if candidates?.length}
           <Button onclick={submit} disabled={busy || selected.length === 0}>{tn('rollover.submit', selected.length)}</Button>
