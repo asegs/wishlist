@@ -99,8 +99,8 @@
       {#if list.description}<p class="text-muted-foreground">{list.description}</p>{/if}
     </div>
     <div class="flex shrink-0 gap-2">
-      <Button variant="outline" size="sm" onclick={() => (rolloverOpen = true)} title={t('rollover.button')}>
-        <ImportIcon /> {t('rollover.short')}
+      <Button variant="outline" size="icon-sm" onclick={() => (rolloverOpen = true)} title={t('rollover.button')} aria-label={t('rollover.button')}>
+        <ImportIcon />
       </Button>
       <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
       <Button size="sm" onclick={share}><ShareIcon /> {t('share.button')}</Button>

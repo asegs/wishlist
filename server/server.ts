@@ -28,6 +28,9 @@ app.use(auth({
   authorizationParams: { response_type: 'code', scope: 'openid profile email' },
   issuerBaseURL: config.auth0.issuerBaseUrl,
   routes: { login: false },
+  // Stay logged in (a persistent cookie) for 30 days after the last visit, up to 90 days in all,
+  // so family don't need a new email code often. The library default is 1 day / 7 days.
+  session: { rolling: true, rollingDuration: 30 * 24 * 60 * 60, absoluteDuration: 90 * 24 * 60 * 60 },
 }));
 // Only allow relative returnTo paths, so /login can't be used as an open redirect.
 const returnTo = (v: unknown) => (typeof v === 'string' && /^\/(?!\/)/.test(v) ? v : '/');
