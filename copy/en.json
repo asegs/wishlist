@@ -75,24 +75,26 @@
     "notesPlaceholder": "Size, colour, anything that helps"
   },
   "share": {
-    "title": "Share",
-    "detail": "Make a link when you need one. You can revoke any link later.",
+    "button": "Share",
+    "title": "Share “{list}”",
     "family": {
-      "title": "Generate family link",
-      "detail": "For everyone else. They can see what's taken and reserve gifts, no account needed.",
-      "badge": "Family"
+      "title": "Family link",
+      "detail": "Send this to everyone else. They can see what's taken and reserve gifts, no account needed.",
+      "copy": "Copy family link"
     },
     "mine": {
-      "title": "Generate my link",
+      "title": "Your private link",
       "detail": "Just for you. Edit your list without logging in, and never see what's been reserved.",
       "warning": "Don't share it.",
-      "badge": "Mine"
+      "copy": "Copy"
     },
-    "copy": "Copy link",
     "copied": "Link copied",
-    "revoke": "Revoke",
-    "confirmRevoke": "Revoke this link? Anyone using it will lose access.",
-    "revoked": "Link revoked"
+    "reset": "Get a new link",
+    "confirmReset": {
+      "family": "Are you sure? This makes a new family link and the current one stops working, so anyone who has it will need the new one.",
+      "owner": "Are you sure? This makes a new private link and the current one stops working, including anywhere you've bookmarked it."
+    },
+    "resetDone": "New link ready. The old one no longer works."
   },
   "shared": {
     "ownersList": "{name}'s wishlist",

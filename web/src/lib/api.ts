@@ -31,6 +31,8 @@ export interface FetchInfo {
 export type ItemInput = Partial<Pick<Item, 'url' | 'title' | 'image_url' | 'price' | 'notes'>>;
 export type LinkKind = 'family' | 'owner';
 export interface ShareLink { id: number; kind: LinkKind; code: string; created_at: string }
+/** Every list has exactly one link of each kind. */
+export type ListLinks = Record<LinkKind, ShareLink>;
 export interface SharedList {
   list: Pick<List, 'id' | 'title' | 'description' | 'slug'>;
   /** True for owner links (and the logged-in owner): items can be added/edited/removed. */
@@ -70,12 +72,11 @@ export const api = {
 
   lists: () => request<List[]>('GET', '/lists'),
   createList: (title: string) => request<List>('POST', '/lists', { title }),
-  list: (id: number) => request<{ list: List; items: Item[]; links: ShareLink[] }>('GET', `/lists/${id}`),
+  list: (id: number) => request<{ list: List; items: Item[]; links: ListLinks }>('GET', `/lists/${id}`),
   updateList: (id: number, data: { title: string; description: string }) => request<List>('PATCH', `/lists/${id}`, data),
   deleteList: (id: number) => request<void>('DELETE', `/lists/${id}`),
 
-  createLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links`, { kind }),
-  deleteLink: (id: number) => request<void>('DELETE', `/links/${id}`),
+  resetLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links/${kind}/reset`),
 
   addItem: (listId: number, data: ItemInput, editCode?: string) =>
     request<Item>('POST', `/lists/${listId}/items`, data, editCode),

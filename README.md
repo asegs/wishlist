@@ -4,12 +4,12 @@ A small family wishlist app. You make a list by pasting product links (the name,
 
 ## How sharing works
 
-A list has no links until you click a button on it:
+Every list has exactly two links, made when the list is created. The **Share** button on a list shows both:
 
-- **Generate family link** gives `/abcd/Christmas-2026`. People with it see what's reserved and can reserve items.
-- **Generate my link** gives a long private link (22 random characters) that **never** shows reservations. It also lets you add, edit and remove items on that one list without logging in. After you open it once, the family links are spoiler-free in that browser too. Renaming or deleting the list and managing links still need a login, so a leaked link can be revoked. Treat it like a password.
+- **Family link** (`/abcd/Christmas-2026`): the one to send around. People with it see what's reserved and can reserve items, without an account.
+- **Your private link** (22 random characters): it **never** shows reservations, and it lets you add, edit and remove items on that one list without logging in. After you open it once, the family link is spoiler-free in that browser too. Treat it like a password.
 
-Reservations are always hidden while you're logged in as the owner. You can make several links of either kind, and revoking a link deletes it.
+Reservations are always hidden while you're logged in as the owner. The refresh icon next to either link replaces it with a new one, and the old one stops working at once. That's the fix if the private link is ever shared by mistake. Renaming or deleting the list still needs a login.
 
 ## Stack
 

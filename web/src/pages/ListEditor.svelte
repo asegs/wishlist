@@ -8,10 +8,11 @@
   import { Skeleton } from '$lib/components/ui/skeleton';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import { toast } from 'svelte-sonner';
-  import { api, ApiError, type Item, type List, type ShareLink } from '$lib/api';
+  import { api, ApiError, type Item, type List, type ListLinks } from '$lib/api';
   import { navigate } from '$lib/router.svelte';
   import { loginUrl } from '$lib/session.svelte';
-  import ShareLinks from '$lib/components/ShareLinks.svelte';
+  import ShareDialog from '$lib/components/ShareDialog.svelte';
+  import ShareIcon from '@lucide/svelte/icons/share-2';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
 
@@ -19,7 +20,8 @@
 
   let list = $state<List | null>(null);
   let items = $state<Item[]>([]);
-  let links = $state<ShareLink[]>([]);
+  let links = $state<ListLinks | null>(null);
+  let shareOpen = $state(false);
   let missing = $state(false);
 
   const load = () => api.list(Number(id))
@@ -57,15 +59,19 @@
       <h1 class="text-2xl font-semibold tracking-tight">{list.title}</h1>
       {#if list.description}<p class="text-muted-foreground">{list.description}</p>{/if}
     </div>
-    <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
+    <div class="flex shrink-0 gap-2">
+      <Button size="sm" onclick={() => (shareOpen = true)}><ShareIcon /> {t('share.button')}</Button>
+      <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
+    </div>
   </div>
 
   <div class="grid gap-6">
-    <ShareLinks {list} bind:links />
 
     <EditableItems listId={list.id} bind:items />
   </div>
 
+
+  {#if links}<ShareDialog bind:open={shareOpen} {list} bind:links />{/if}
 
   <Dialog.Root bind:open={settingsOpen}>
     <Dialog.Content>

@@ -140,8 +140,10 @@ export const listsForOwner = (ownerId: string) => all<List & { item_count: numbe
 export const getList = (id: number) => one<List>('SELECT * FROM lists WHERE id = ?', id);
 
 export function createList(ownerId: string, title: string, description: string | null): List {
-  return one<List>(`INSERT INTO lists (owner_id, slug, title, description) VALUES (?, ?, ?, ?) RETURNING *`,
+  const list = one<List>(`INSERT INTO lists (owner_id, slug, title, description) VALUES (?, ?, ?, ?) RETURNING *`,
     ownerId, slugify(title), title, description)!;
+  listLinks(list.id); // every list starts with its family link and owner link
+  return list;
 }
 export function updateList(id: number, title: string, description: string | null) {
   run('UPDATE lists SET title = ?, slug = ?, description = ? WHERE id = ?', title, slugify(title), description, id);
@@ -151,11 +153,26 @@ export const deleteList = (id: number) => run('DELETE FROM lists WHERE id = ?', 
 // ---- share links ----
 export const linksForList = (listId: number) =>
   all<ShareLink>('SELECT * FROM share_links WHERE list_id = ? ORDER BY id', listId);
-export const getLink = (id: number) => one<ShareLink>('SELECT * FROM share_links WHERE id = ?', id);
 export const getLinkByCode = (code: string) => one<ShareLink>('SELECT * FROM share_links WHERE code = ?', code);
 export const createLink = (listId: number, kind: LinkKind) =>
   one<ShareLink>('INSERT INTO share_links (list_id, kind, code) VALUES (?, ?, ?) RETURNING *', listId, kind, newLinkCode(kind))!;
-export const deleteLink = (id: number) => run('DELETE FROM share_links WHERE id = ?', id);
+
+/**
+ * A list's two links: one family link, one owner link. Creates any that are missing, which
+ * covers lists made before links were automatic. If an older list has several of a kind,
+ * the oldest is the one shown (the others keep working until that kind is reset).
+ */
+export function listLinks(listId: number): Record<LinkKind, ShareLink> {
+  const links = linksForList(listId);
+  const pick = (kind: LinkKind) => links.find(l => l.kind === kind) ?? createLink(listId, kind);
+  return { family: pick('family'), owner: pick('owner') };
+}
+
+/** Replace a list's link of one kind with a new code; the old link(s) stop working. */
+export function resetLink(listId: number, kind: LinkKind): ShareLink {
+  run('DELETE FROM share_links WHERE list_id = ? AND kind = ?', listId, kind);
+  return createLink(listId, kind);
+}
 
 // ---- items ----
 // Note: itemsForList never touches reservations, so pages built from it can't leak them.

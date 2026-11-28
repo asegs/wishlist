@@ -45,7 +45,7 @@ ownerRoutes.post('/lists', apiAuth, (req, res) => {
 ownerRoutes.get('/lists/:id', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
-  res.json({ list, items: db.itemsForList(list.id), links: db.linksForList(list.id) });
+  res.json({ list, items: db.itemsForList(list.id), links: db.listLinks(list.id) });
 });
 
 ownerRoutes.patch('/lists/:id', apiAuth, (req, res) => {
@@ -66,21 +66,15 @@ ownerRoutes.delete('/lists/:id', apiAuth, (req, res) => {
   res.status(204).end();
 });
 
-// ---- share links: only created when the owner explicitly asks ----
+// ---- share links: each list has exactly one of each kind, made with the list ----
 
-ownerRoutes.post('/lists/:id/links', apiAuth, (req, res) => {
+/** Swap in a new code for one of the list's links, e.g. if the private link was shared by mistake. */
+ownerRoutes.post('/lists/:id/links/:kind/reset', apiAuth, (req, res) => {
   const list = ownList(req.params.id, res);
   if (!list) return notFound(res);
-  const kind = req.body?.kind;
+  const kind = req.params.kind;
   if (kind !== 'family' && kind !== 'owner') return res.status(400).json({ error: t('errors.badLinkKind') });
-  res.status(201).json(db.createLink(list.id, kind));
-});
-
-ownerRoutes.delete('/links/:id', apiAuth, (req, res) => {
-  const link = db.getLink(Number(req.params.id));
-  if (!link || !ownList(link.list_id, res)) return notFound(res);
-  db.deleteLink(link.id);
-  res.status(204).end();
+  res.json(db.resetLink(list.id, kind));
 });
 
 // ---- items ----
