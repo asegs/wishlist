@@ -18,6 +18,7 @@
   import RolloverDialog from '$lib/components/RolloverDialog.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
+  import { ask } from '$lib/confirm.svelte';
 
   let { id }: { id: string } = $props();
 
@@ -60,7 +61,7 @@
     try { list = await api.updateList(list!.id, settings); settingsOpen = false; } catch (err) { fail(err); }
   }
   async function deleteList() {
-    if (!confirm(t('editor.confirmDeleteList'))) return;
+    if (!(await ask({ title: t('editor.confirmDeleteListTitle'), message: t('editor.confirmDeleteList'), action: t('editor.deleteList'), destructive: true }))) return;
     try { await api.deleteList(list!.id); navigate('/'); } catch (err) { fail(err); }
   }
 </script>

@@ -12,6 +12,7 @@
   import { toast } from 'svelte-sonner';
   import { api, type Item, type ItemInput } from '$lib/api';
   import ItemCard from './ItemCard.svelte';
+  import { ask } from '$lib/confirm.svelte';
   import ItemDialog from './ItemDialog.svelte';
   import LookupDialog from './LookupDialog.svelte';
 
@@ -80,7 +81,7 @@
   let lookupItem = $state<Item | null>(null);
 
   async function remove(item: Item) {
-    if (!confirm(t('items.confirmDelete', { title: item.title }))) return;
+    if (!(await ask({ title: t('items.confirmDeleteTitle'), message: t('items.confirmDelete', { title: item.title }), action: t('common.delete'), destructive: true }))) return;
     try { await api.deleteItem(item.id, editCode); items = items.filter(i => i.id !== item.id); } catch (err) { fail(err); }
   }
 </script>

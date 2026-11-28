@@ -47,7 +47,8 @@
     "name": "Name",
     "description": "Description",
     "deleteList": "Delete list",
-    "confirmDeleteList": "Delete this list and all its links? This can't be undone."
+    "confirmDeleteList": "All its items and both links will be deleted. This can't be undone.",
+    "confirmDeleteListTitle": "Delete this list?"
   },
   "items": {
     "pasteLink": "Paste a product link",
@@ -55,7 +56,7 @@
     "addByHand": "Add by hand",
     "empty": "Nothing here yet. Paste a link to add your first item.",
     "refresh": "Refresh details",
-    "confirmDelete": "Delete “{title}”?",
+    "confirmDelete": "“{title}” will be removed from this list.",
     "fetching": "Fetching details…",
     "fetchingHint": "Some shops are slow. Check back in a minute.",
     "incomplete": "Couldn't find the {missing} for “{title}”. Edit the item to add it.",
@@ -63,7 +64,8 @@
       "price": "price",
       "photo": "photo",
       "both": "price or photo"
-    }
+    },
+    "confirmDeleteTitle": "Delete this item?"
   },
   "itemDialog": {
     "addTitle": "Add an item",
@@ -98,7 +100,9 @@
       "owner": "Are you sure? This makes a new private link and the current one stops working, including anywhere you've bookmarked it."
     },
     "resetDone": "New link ready. The old one no longer works.",
-    "familyCopied": "Family link copied"
+    "familyCopied": "Family link copied",
+    "confirmResetTitle": "Get a new link?",
+    "confirmResetAction": "Get new link"
   },
   "shared": {
     "ownersList": "{name}'s wishlist",
@@ -122,7 +126,8 @@
     "email": "Email",
     "emailPlaceholder": "To cancel from another device",
     "reserved": "Reserved",
-    "reservedEmailed": "Reserved. We've emailed you a link in case you need to cancel."
+    "reservedEmailed": "Reserved. We've emailed you a link in case you need to cancel.",
+    "reservedBadge": "Reserved"
   },
   "reservation": {
     "title": "Your reservation",

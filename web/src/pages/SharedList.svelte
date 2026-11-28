@@ -88,7 +88,7 @@
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {#each data.items as item (item.id)}
         {@const r = reservationFor(item)}
-        <ItemCard {item} muted={!!r && !r.mine}>
+        <ItemCard {item} muted={!!r && !r.mine} reserved={!!r}>
           {#if data.reservations}
             {#if r?.mine}
               <div class="flex items-center justify-between gap-2">

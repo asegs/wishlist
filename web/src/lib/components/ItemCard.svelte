@@ -5,9 +5,16 @@
   import GiftIcon from '@lucide/svelte/icons/gift';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import LoaderIcon from '@lucide/svelte/icons/loader-2';
+  import CheckIcon from '@lucide/svelte/icons/check';
   import type { Item } from '$lib/api';
 
-  let { item, muted = false, children }: { item: Item; muted?: boolean; children?: Snippet } = $props();
+  let { item, muted = false, reserved = false, children }: {
+    item: Item;
+    muted?: boolean;
+    /** Show a big check mark over the picture. Only ever set on family views. */
+    reserved?: boolean;
+    children?: Snippet;
+  } = $props();
 </script>
 
 <Card.Root class="gap-0 overflow-hidden py-0 transition-opacity {muted ? 'opacity-60' : ''}">
@@ -21,6 +28,11 @@
         <LoaderIcon class="size-6 animate-spin text-muted-foreground" />
         <p class="text-sm font-medium">{t('items.fetching')}</p>
         <p class="text-xs text-muted-foreground">{t('items.fetchingHint')}</p>
+      </div>
+    {/if}
+    {#if reserved}
+      <div class="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-emerald-500/10">
+        <CheckIcon class="size-3/5 text-emerald-500/50 drop-shadow-sm" strokeWidth={3} aria-label={t('shared.reservedBadge')} />
       </div>
     {/if}
     {#if item.image_url}
