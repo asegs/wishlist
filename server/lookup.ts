@@ -10,25 +10,43 @@ import { formatPrice, parseProduct, scrape, type Scraped } from './scrape.ts';
 
 export type Product = Scraped; // { title?, price?, imageUrl? }
 export const CORE_FIELDS = ['title', 'price', 'imageUrl'] as const;
+export type CoreField = typeof CORE_FIELDS[number];
 export const missingFields = (p: Product) => CORE_FIELDS.filter(f => !p[f]);
 
-/** Step 1: the main lookup. Never throws; returns whatever it found. */
-export async function primaryLookup(url: string): Promise<Product> {
-  try {
-    return config.lookup.zenrowsApiKey ? await zenrows(url) : await scrape(url);
-  } catch (err) {
-    console.warn(`[lookup] primary failed for ${url}: ${err}`);
-    return {};
-  }
+/** What one provider did, for the item's "lookup details" popup. */
+export interface Step {
+  provider: 'ZenRows' | 'Zyte' | 'Direct fetch';
+  ms: number;
+  found: CoreField[];
+  error?: string;
+  /** ZenRows' x-request-cost header. */
+  cost?: string;
+  notes: string[];
 }
 
-/** Step 2: the backup lookup, if configured. Never throws. */
-export async function backupLookup(url: string): Promise<Product> {
-  if (!config.lookup.zyteApiKey) return {};
-  try { return await zyte(url); } catch (err) {
-    console.warn(`[lookup] Zyte failed for ${url}: ${err}`);
-    return {};
+async function runStep(provider: Step['provider'], fn: (step: Step) => Promise<Product>, url: string) {
+  const step: Step = { provider, ms: 0, found: [], notes: [] };
+  const started = Date.now();
+  let product: Product = {};
+  try { product = await fn(step); } catch (err) {
+    step.error = String(err instanceof Error ? err.message : err);
+    console.warn(`[lookup] ${provider} failed for ${url}: ${step.error}`);
   }
+  step.ms = Date.now() - started;
+  step.found = CORE_FIELDS.filter(f => product[f]);
+  return { product, step };
+}
+
+/** Step 1: the main lookup. Never throws; returns whatever it found. */
+export function primaryLookup(url: string) {
+  return config.lookup.zenrowsApiKey
+    ? runStep('ZenRows', step => zenrows(url, step), url)
+    : runStep('Direct fetch', () => scrape(url), url);
+}
+
+/** Step 2: the backup lookup, or null if none is configured. Never throws. */
+export function backupLookup(url: string) {
+  return config.lookup.zyteApiKey ? runStep('Zyte', step => zyte(url, step), url) : null;
 }
 
 // ---------------------------------------------------------------- ZenRows
@@ -45,22 +63,30 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
 }
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function zenrowsRequest(url: string, extract: boolean): Promise<Response> {
+async function zenrowsRequest(url: string, extract: boolean, step: Step): Promise<Response> {
   const params = new URLSearchParams({ apikey: config.lookup.zenrowsApiKey!, url, mode: 'auto' });
   if (extract) params.set('extract', 'auto');
   if (config.lookup.zenrowsProxyCountry) params.set('proxy_country', config.lookup.zenrowsProxyCountry);
   const delays = [5_000, 15_000];
   for (let attempt = 0; ; attempt++) {
-    const res = await withSlot(() => fetch(`https://api.zenrows.com/v1/?${params}`, { signal: AbortSignal.timeout(180_000) }));
+    const queued = Date.now();
+    const res = await withSlot(() => {
+      const waited = Date.now() - queued;
+      if (waited > 500) step.notes.push(`Waited ${(waited / 1000).toFixed(1)} s for a free ZenRows slot`);
+      return fetch(`https://api.zenrows.com/v1/?${params}`, { signal: AbortSignal.timeout(180_000) });
+    });
+    const cost = res.headers.get('x-request-cost');
+    if (cost) step.cost = step.cost ? `${step.cost} + ${cost}` : cost;
     const retryable = res.status === 429 || (res.status === 422 && attempt === 0);
     if (!retryable || attempt >= delays.length) return res;
+    step.notes.push(`HTTP ${res.status}, retried after ${delays[attempt] / 1000} s`);
     await res.body?.cancel();
     await sleep(delays[attempt]);
   }
 }
 
-async function zenrows(url: string): Promise<Product> {
-  let res = await zenrowsRequest(url, true);
+async function zenrows(url: string, step: Step): Promise<Product> {
+  let res = await zenrowsRequest(url, true, step);
 
   // Shop not prepared for Extract yet: ask ZenRows to prepare it (free, takes minutes) so the
   // next lookup gets structured data, and read this page's HTML in the meantime.
@@ -68,7 +94,8 @@ async function zenrows(url: string): Promise<Product> {
     const body = await res.json().catch(() => ({}));
     if (body.code === 'REQS007' && /not been prepared|not prepared/i.test(body.detail ?? '')) {
       void prepareDomain(url);
-      res = await zenrowsRequest(url, false);
+      step.notes.push('Shop not prepared for Extract: asked ZenRows to prepare it, read the page HTML instead');
+      res = await zenrowsRequest(url, false, step);
       if (!res.ok) throw new Error(`ZenRows HTTP ${res.status}`);
       return parseProductSafe(await res.text(), url);
     }
@@ -81,6 +108,10 @@ async function zenrows(url: string): Promise<Product> {
   // Extract often misses the price or photo even when the page has them: fill gaps from the
   // HTML that came back in the same response (no extra request).
   const fromHtml = missingFields(extracted).length ? parseProductSafe(body.html ?? '', url) : {};
+  const label = (fs: CoreField[]) => fs.map(f => FIELD_LABEL[f]).join(', ') || 'nothing';
+  step.notes.push(`Extract: ${label(CORE_FIELDS.filter(f => extracted[f]))}`);
+  const filled = CORE_FIELDS.filter(f => !extracted[f] && fromHtml[f]);
+  if (filled.length) step.notes.push(`From page HTML: ${label(filled)}`);
   return merge(extracted, fromHtml);
 }
 
@@ -121,7 +152,7 @@ async function prepareDomain(pageUrl: string) {
 
 // ---------------------------------------------------------------- Zyte
 
-async function zyte(url: string): Promise<Product> {
+async function zyte(url: string, step: Step): Promise<Product> {
   const res = await fetch('https://api.zyte.com/v1/extract', {
     method: 'POST',
     headers: {
@@ -134,14 +165,18 @@ async function zyte(url: string): Promise<Product> {
   if (!res.ok) throw new Error(`Zyte HTTP ${res.status}`);
   const p = (await res.json()).product ?? {};
   const images = [p.mainImage, ...(p.images ?? [])].map(i => (typeof i === 'string' ? i : i?.url)).filter(Boolean);
-  return clean({
+  const result = clean({
     title: p.name ? withBrand(p.name, p.brand?.name ?? p.brand) : undefined,
     price: p.price ? price(p.price, p.currency ?? p.currencyRaw) : undefined,
     imageUrl: images.map(improveImage).find(Boolean),
   });
+  if (p.price && !result.price) step.notes.push(`Ignored price "${p.price}": no currency`);
+  return result;
 }
 
 // ---------------------------------------------------------------- helpers
+
+export const FIELD_LABEL: Record<CoreField, string> = { title: 'name', price: 'price', imageUrl: 'photo' };
 
 /** Fill b's fields into a where a has none. */
 export const merge = (a: Product, b: Product): Product => clean({

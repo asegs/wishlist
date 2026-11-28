@@ -2,7 +2,7 @@
 // arrive, so slow shops (30-90s) don't block anyone. The UI polls items whose fetch_status is
 // 'pending'.
 import * as db from './db.ts';
-import { backupLookup, missingFields, primaryLookup, type Product } from './lookup.ts';
+import { backupLookup, missingFields, primaryLookup, type Product, type Step } from './lookup.ts';
 import { titleFromUrl } from './scrape.ts';
 
 /** The title an item gets before its details arrive. */
@@ -14,6 +14,19 @@ interface Job {
   mode: 'add' | 'refresh';
   /** The auto-generated title (from the URL); replaced by a real name when one is found. */
   placeholderTitle?: string;
+}
+
+/** Stored on the item as fetch_info, shown in the editor's "lookup details" popup. */
+export interface FetchInfo {
+  mode: Job['mode'];
+  startedAt: string;
+  finishedAt?: string;
+  totalMs?: number;
+  steps: Step[];
+  /** Fields the backup filled in, if it ran. */
+  backupFilled?: string[];
+  /** Why the backup didn't run, when something was missing. */
+  backupSkipped?: string;
 }
 
 const running = new Set<number>();
@@ -31,15 +44,31 @@ async function run(job: Job) {
   const url = db.getItem(job.itemId)?.url;
   if (!url) return db.setFetchStatus(job.itemId, null);
 
-  const found = await primaryLookup(url);
-  apply(job, found);
+  const started = Date.now();
+  const info: FetchInfo = { mode: job.mode, startedAt: new Date(started).toISOString(), steps: [] };
+  const save = () => db.setFetchInfo(job.itemId, info);
+
+  const primary = await primaryLookup(url);
+  info.steps.push(primary.step);
+  apply(job, primary.product);
+  save();
 
   // Missing the name, price or photo? Ask the backup provider for just those.
-  const missing = missingFields(found);
+  const missing = missingFields(primary.product);
   if (missing.length) {
-    const backup = await backupLookup(url);
-    apply(job, Object.fromEntries(missing.filter(f => backup[f]).map(f => [f, backup[f]])));
+    const pending = backupLookup(url);
+    if (!pending) info.backupSkipped = 'No ZYTE_API_KEY set';
+    else {
+      const backup = await pending;
+      info.steps.push(backup.step);
+      const extra: Product = Object.fromEntries(missing.filter(f => backup.product[f]).map(f => [f, backup.product[f]]));
+      info.backupFilled = Object.keys(extra);
+      apply(job, extra);
+    }
   }
+  info.finishedAt = new Date().toISOString();
+  info.totalMs = Date.now() - started;
+  save();
   finish(job.itemId);
 }
 

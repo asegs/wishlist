@@ -129,5 +129,33 @@
   "notFound": {
     "title": "Not found",
     "detail": "This page doesn't exist, or the link was revoked."
+  },
+  "lookupInfo": {
+    "button": "Lookup details",
+    "title": "Lookup details",
+    "none": "No lookup for this item. It was added by hand.",
+    "running": "Still looking. Open this again in a moment.",
+    "fetchedWith": "Fetched with: {providers}",
+    "fetchTime": "Fetch time: {seconds} s",
+    "result": "Result: {result}",
+    "complete": "name, price and photo found",
+    "missing": "missing {fields}",
+    "started": "Started: {time} ({mode})",
+    "modes": {
+      "add": "added",
+      "refresh": "refreshed"
+    },
+    "step": "{provider} · {seconds} s",
+    "cost": "cost {cost}",
+    "found": "Found: {fields}",
+    "usedFor": "Used for: {fields}",
+    "error": "Error: {error}",
+    "backupSkipped": "Backup skipped: {reason}",
+    "nothing": "nothing",
+    "fields": {
+      "title": "name",
+      "price": "price",
+      "imageUrl": "photo"
+    }
   }
 }

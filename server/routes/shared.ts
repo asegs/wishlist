@@ -43,12 +43,13 @@ sharedRoutes.get('/shared/:code', (req, res) => {
   if (!found) return notFound(res);
   const { link, list, hidden } = found;
   const vid = visitorId(req, res);
+  const canEdit = link.kind === 'owner' || currentUser(res)?.id === list.owner_id;
   res.json({
     list: { id: list.id, title: list.title, description: list.description, slug: list.slug },
-    canEdit: link.kind === 'owner' || currentUser(res)?.id === list.owner_id,
+    canEdit,
     ownerName: db.getUser(list.owner_id)?.name ?? null,
     hidden,
-    items: db.itemsForList(list.id),
+    items: db.itemsForList(list.id).map(i => (canEdit ? i : { ...i, fetch_info: null })),
     // When hidden, reservations are never even queried.
     reservations: hidden ? null : db.reservationsForList(list.id).map(r => ({
       item_id: r.item_id, name: r.name, mine: r.visitor_id === vid,

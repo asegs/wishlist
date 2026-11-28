@@ -6,6 +6,8 @@
   import PencilIcon from '@lucide/svelte/icons/pencil';
   import RefreshIcon from '@lucide/svelte/icons/refresh-cw';
   import TrashIcon from '@lucide/svelte/icons/trash-2';
+  import InfoIcon from '@lucide/svelte/icons/info';
+  import { describeLookup } from '$lib/fetchInfo';
   import LoaderIcon from '@lucide/svelte/icons/loader-2';
   import { toast } from 'svelte-sonner';
   import { api, type Item, type ItemInput } from '$lib/api';
@@ -73,6 +75,17 @@
     } catch (err) { fail(err); } finally { refreshing = null; }
   }
 
+  /** Debug-style popup: which services ran, how long, what each found. Stays until closed. */
+  function showLookup(item: Item) {
+    toast(t('lookupInfo.title'), {
+      id: `lookup-${item.id}`,
+      description: `${item.title}\n\n${describeLookup(item)}`,
+      duration: Number.POSITIVE_INFINITY,
+      closeButton: true,
+      classes: { description: 'whitespace-pre-wrap font-mono text-xs leading-relaxed' },
+    });
+  }
+
   async function remove(item: Item) {
     if (!confirm(t('items.confirmDelete', { title: item.title }))) return;
     try { await api.deleteItem(item.id, editCode); items = items.filter(i => i.id !== item.id); } catch (err) { fail(err); }
@@ -104,6 +117,7 @@
               </Button>
             {/if}
             <Button variant="ghost" size="icon-sm" onclick={() => remove(item)} aria-label={t('common.delete')} title={t('common.delete')}><TrashIcon /></Button>
+            <Button variant="ghost" size="icon-sm" onclick={() => showLookup(item)} aria-label={t('lookupInfo.button')} title={t('lookupInfo.button')}><InfoIcon /></Button>
           </div>
         </ItemCard>
       {/each}

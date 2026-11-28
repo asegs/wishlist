@@ -17,6 +17,8 @@ export interface Item {
   image_url: string | null; price: string | null; notes: string | null; created_at: string;
   /** pending: lookup running; done: found name, price and photo; incomplete: some are missing. */
   fetch_status: FetchStatus | null;
+  /** JSON: what the last lookup did (providers, timings, notes). See jobs.ts FetchInfo. */
+  fetch_info: string | null;
 }
 export type FetchStatus = 'pending' | 'done' | 'incomplete';
 export interface Reservation {
@@ -77,6 +79,7 @@ const migrations = [
   );
   `,
   `ALTER TABLE items ADD COLUMN fetch_status TEXT;`,
+  `ALTER TABLE items ADD COLUMN fetch_info TEXT;`,
 ];
 
 const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
@@ -156,6 +159,8 @@ export function updateItem(id: number, f: ItemFields) {
 export const deleteItem = (id: number) => run('DELETE FROM items WHERE id = ?', id);
 export const setFetchStatus = (id: number, status: FetchStatus | null) =>
   run('UPDATE items SET fetch_status = ? WHERE id = ?', status, id);
+export const setFetchInfo = (id: number, info: unknown) =>
+  run('UPDATE items SET fetch_info = ? WHERE id = ?', JSON.stringify(info), id);
 export const pendingItems = () => all<Item>("SELECT * FROM items WHERE fetch_status = 'pending'");
 
 // ---- reservations ----

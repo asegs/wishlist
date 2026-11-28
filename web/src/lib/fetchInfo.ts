@@ -1,0 +1,33 @@
+// Formats an item's lookup record for the editor's "lookup details" popup.
+import type { CoreField, FetchInfo, Item } from './api';
+import { t } from './copy';
+
+const secs = (ms: number) => (ms / 1000).toFixed(1);
+
+export function describeLookup(item: Item): string {
+  if (!item.fetch_info) return item.fetch_status === 'pending' ? t('lookupInfo.running') : t('lookupInfo.none');
+  const info: FetchInfo = JSON.parse(item.fetch_info);
+  const field = (f: CoreField) => t(`lookupInfo.fields.${f}`);
+  const list = (fs: CoreField[] | undefined) => fs?.length ? fs.map(field).join(', ') : t('lookupInfo.nothing');
+
+  const missing = [!item.price && 'price', !item.image_url && 'imageUrl'].filter(Boolean) as CoreField[];
+  const lines = [
+    t('lookupInfo.fetchedWith', { providers: info.steps.map(s => s.provider).join(' → ') || t('lookupInfo.nothing') }),
+    info.totalMs != null ? t('lookupInfo.fetchTime', { seconds: secs(info.totalMs) }) : t('lookupInfo.running'),
+    t('lookupInfo.result', {
+      result: missing.length ? t('lookupInfo.missing', { fields: list(missing) }) : t('lookupInfo.complete'),
+    }),
+    t('lookupInfo.started', { time: new Date(info.startedAt).toLocaleString(), mode: t(`lookupInfo.modes.${info.mode}`) }),
+  ];
+
+  info.steps.forEach((step, i) => {
+    lines.push('', t('lookupInfo.step', { provider: step.provider, seconds: secs(step.ms) })
+      + (step.cost ? ` · ${t('lookupInfo.cost', { cost: step.cost })}` : ''));
+    lines.push(`  ${t('lookupInfo.found', { fields: list(step.found) })}`);
+    if (i > 0 && info.backupFilled) lines.push(`  ${t('lookupInfo.usedFor', { fields: list(info.backupFilled) })}`);
+    for (const note of step.notes) lines.push(`  ${note}`);
+    if (step.error) lines.push(`  ${t('lookupInfo.error', { error: step.error })}`);
+  });
+  if (info.backupSkipped) lines.push('', t('lookupInfo.backupSkipped', { reason: info.backupSkipped }));
+  return lines.join('\n');
+}

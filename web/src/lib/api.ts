@@ -7,6 +7,19 @@ export interface Item {
   image_url: string | null; price: string | null; notes: string | null;
   /** pending: details are being looked up in the background. */
   fetch_status: 'pending' | 'done' | 'incomplete' | null;
+  /** JSON string describing the last lookup (see server/jobs.ts FetchInfo). */
+  fetch_info: string | null;
+}
+
+export type CoreField = 'title' | 'price' | 'imageUrl';
+export interface FetchInfo {
+  mode: 'add' | 'refresh';
+  startedAt: string;
+  finishedAt?: string;
+  totalMs?: number;
+  steps: { provider: string; ms: number; found: CoreField[]; error?: string; cost?: string; notes: string[] }[];
+  backupFilled?: CoreField[];
+  backupSkipped?: string;
 }
 export type ItemInput = Partial<Pick<Item, 'url' | 'title' | 'image_url' | 'price' | 'notes'>>;
 export type LinkKind = 'family' | 'owner';
