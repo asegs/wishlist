@@ -12,6 +12,7 @@
   import { loginUrl, session } from '$lib/session.svelte';
   import { suggestListName } from '$lib/suggest';
   import NameDialog from '$lib/components/NameDialog.svelte';
+  import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
   import UserIcon from '@lucide/svelte/icons/user';
 
   let nameOpen = $state(false);
@@ -52,7 +53,13 @@
       <p class="text-muted-foreground">{session.user.displayName ? t('lists.greeting', { name: session.user.displayName }) : t('lists.greetingNoName')}</p>
     </div>
     <form onsubmit={create} class="flex w-full gap-2 sm:w-auto">
-      <Input bind:value={title} placeholder={suggestion} class="sm:w-64" />
+      <div class="relative flex-1 sm:w-64 sm:flex-none">
+        {#if !title}
+          <LightbulbIcon class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-amber-500"
+            aria-label={t('lists.suggested')} />
+        {/if}
+        <Input bind:value={title} placeholder={suggestion} title={t('lists.suggested')} class={title ? '' : 'pl-8'} />
+      </div>
       <Button type="submit"><PlusIcon /> {t('lists.newList')}</Button>
     </form>
   </div>

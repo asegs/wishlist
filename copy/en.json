@@ -37,7 +37,8 @@
     "suggest": {
       "christmas": "Christmas {year}",
       "birthday": "Birthday {year}"
-    }
+    },
+    "suggested": "Suggested name: leave it empty to use it"
   },
   "editor": {
     "settings": "Settings",

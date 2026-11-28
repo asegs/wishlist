@@ -11,7 +11,11 @@
 </script>
 
 <Card.Root class="gap-0 overflow-hidden py-0 transition-opacity {muted ? 'opacity-60' : ''}">
-  <div class="relative flex aspect-square items-center justify-center border-b bg-white">
+  <!-- The image opens the product link too, not just the title. -->
+  <svelte:element this={item.url ? 'a' : 'div'}
+    href={item.url ?? undefined} target={item.url ? '_blank' : undefined} rel={item.url ? 'noopener noreferrer' : undefined}
+    aria-label={item.url ? item.title : undefined}
+    class="relative flex aspect-square items-center justify-center border-b bg-white {item.url ? 'cursor-pointer transition-opacity hover:opacity-90' : ''}">
     {#if item.fetch_status === 'pending'}
       <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/80 p-4 text-center backdrop-blur-[1px]">
         <LoaderIcon class="size-6 animate-spin text-muted-foreground" />
@@ -24,7 +28,7 @@
     {:else}
       <GiftIcon class="size-12 text-muted-foreground/40" />
     {/if}
-  </div>
+  </svelte:element>
   <div class="flex flex-1 flex-col gap-2 p-4">
     <h3 class="line-clamp-2 font-medium leading-snug">
       {#if item.url}

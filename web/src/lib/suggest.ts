@@ -6,7 +6,7 @@ const CHRISTMASY = /christmas|xmas|x-mas|holiday|noel|navidad|weihnacht/i;
 /**
  * Suggested name for a new list: "Christmas <year>" from two months before Christmas until
  * Christmas Day, unless there's already a Christmas list for this year; otherwise
- * "Birthday <year>".
+ * "Birthday <year>", using next year from December 11 (this year is nearly over).
  */
 export function suggestListName(lists: Pick<List, 'title' | 'created_at'>[], now = new Date()): string {
   const year = now.getFullYear();
@@ -23,5 +23,7 @@ export function suggestListName(lists: Pick<List, 'title' | 'created_at'>[], now
     return created >= seasonStart && created <= christmas;
   });
 
-  return t(inSeason && !hasChristmasList ? 'lists.suggest.christmas' : 'lists.suggest.birthday', { year });
+  if (inSeason && !hasChristmasList) return t('lists.suggest.christmas', { year });
+  const lateDecember = now >= new Date(year, 11, 11);
+  return t('lists.suggest.birthday', { year: lateDecember ? year + 1 : year });
 }
