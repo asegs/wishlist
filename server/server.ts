@@ -8,7 +8,7 @@ import { displayName, getUser, setDisplayName, upsertUser } from './db.ts';
 import { ownerRoutes } from './routes/owner.ts';
 import { sharedRoutes } from './routes/shared.ts';
 import { resumePendingLookups } from './jobs.ts';
-import { t } from './copy.ts';
+import { getCopy, t } from './copy.ts';
 
 const app = express();
 app.set('trust proxy', true); // behind Caddy/nginx: lets secure cookies work
@@ -46,6 +46,11 @@ app.use((req, res, next) => {
 });
 
 // ---- JSON API ----
+// Merged text (defaults + server overrides) for the web app. Short cache so edits show up quickly.
+app.get('/api/copy', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=10');
+  res.json(getCopy());
+});
 app.get('/api/me', (_req, res) => {
   const u = res.locals.user;
   res.json(u ? { ...u, displayName: displayName(u) } : null);
@@ -74,5 +79,6 @@ if (existsSync(dist)) {
 app.listen(config.port, () => {
   const lookup = [config.lookup.zenrowsApiKey && 'ZenRows', config.lookup.zyteApiKey && 'Zyte'].filter(Boolean).join(' + ') || 'direct fetch only';
   console.log(`Wishlist listening on :${config.port} (${config.baseUrl}); product lookup: ${lookup}`);
+  getCopy(); // log overrides, or problems with them, at startup
   resumePendingLookups();
 });

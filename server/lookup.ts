@@ -19,8 +19,8 @@ export interface Step {
   ms: number;
   found: CoreField[];
   error?: string;
-  /** ZenRows' x-request-cost header. */
-  cost?: string;
+  /** ZenRows credits used (X-Request-Credits), summed over retries. */
+  credits?: number;
   notes: string[];
 }
 
@@ -75,8 +75,8 @@ async function zenrowsRequest(url: string, extract: boolean, step: Step): Promis
       if (waited > 500) step.notes.push(`Waited ${(waited / 1000).toFixed(1)} s for a free ZenRows slot`);
       return fetch(`https://api.zenrows.com/v1/?${params}`, { signal: AbortSignal.timeout(180_000) });
     });
-    const cost = res.headers.get('x-request-cost');
-    if (cost) step.cost = step.cost ? `${step.cost} + ${cost}` : cost;
+    const credits = Number(res.headers.get('x-request-credits'));
+    if (credits) step.credits = (step.credits ?? 0) + credits;
     const retryable = res.status === 429 || (res.status === 422 && attempt === 0);
     if (!retryable || attempt >= delays.length) return res;
     step.notes.push(`HTTP ${res.status}, retried after ${delays[attempt] / 1000} s`);

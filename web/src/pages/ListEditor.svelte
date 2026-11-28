@@ -8,7 +8,7 @@
   import { Skeleton } from '$lib/components/ui/skeleton';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import { toast } from 'svelte-sonner';
-  import { api, ApiError, type Item, type List, type ListLinks } from '$lib/api';
+  import { api, ApiError, shareUrl, type Item, type List, type ListLinks } from '$lib/api';
   import { navigate } from '$lib/router.svelte';
   import { loginUrl } from '$lib/session.svelte';
   import ShareDialog from '$lib/components/ShareDialog.svelte';
@@ -22,6 +22,16 @@
   let items = $state<Item[]>([]);
   let links = $state<ListLinks | null>(null);
   let shareOpen = $state(false);
+
+  /** Share: copy the family link straight away (the usual case) and show both links. */
+  async function share() {
+    shareOpen = true;
+    if (!links || !list) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl(links.family, list));
+      toast.success(t('share.familyCopied'));
+    } catch { /* clipboard blocked: the dialog still has the link to copy */ }
+  }
   let missing = $state(false);
 
   const load = () => api.list(Number(id))
@@ -60,7 +70,7 @@
       {#if list.description}<p class="text-muted-foreground">{list.description}</p>{/if}
     </div>
     <div class="flex shrink-0 gap-2">
-      <Button size="sm" onclick={() => (shareOpen = true)}><ShareIcon /> {t('share.button')}</Button>
+      <Button size="sm" onclick={share}><ShareIcon /> {t('share.button')}</Button>
       <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
     </div>
   </div>

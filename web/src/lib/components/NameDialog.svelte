@@ -29,11 +29,11 @@
     <form onsubmit={save} class="grid gap-4">
       <Dialog.Header>
         <Dialog.Title>{t('profile.yourName')}</Dialog.Title>
-        <Dialog.Description>{t('profile.nameDetail', { example: t('shared.ownersList', { name: name.trim() || t('profile.exampleName') }) })}</Dialog.Description>
+        <Dialog.Description>{t('profile.nameDetail')}</Dialog.Description>
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="display-name">{t('profile.yourName')}</Label>
-        <Input id="display-name" bind:value={name} placeholder={t('profile.namePlaceholder')} maxlength={60} required />
+        <Input id="display-name" bind:value={name} maxlength={60} required />
       </div>
       <Dialog.Footer>
         <Button type="button" variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>

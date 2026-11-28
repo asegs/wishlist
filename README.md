@@ -143,15 +143,18 @@ web/src/
 
 ### Changing the wording
 
-Every piece of text people see is in `copy/en.json` at the top of the repo, grouped by screen. The web app and the server (error messages, emails) both read it:
+**On the server (no rebuild):** put the lines you want to change in `config/copy.json` next to `docker-compose.yml` (on the droplet, that's `/opt/wishlist/config/copy.json`). It survives pulls and redeploys. Only include what you change; everything else keeps its default:
 
 ```json
-"share": {
-  "family": { "title": "Generate family link", "detail": "For everyone else…" }
+{
+  "share": { "family": { "title": "Send this to the family" } },
+  "errors": { "alreadyReserved": "Too slow, someone got this one!" }
 }
 ```
 
-Components use `t('share.family.title')`. `{name}`-style placeholders are filled in, and keys with `one`/`other` children are plurals (`tn('lists.itemCount', 3)`). Keys are type-checked, so a missing or mistyped key fails `npm run check` and the build. New features add their text to the same file in the same commit, so there's nothing to merge or keep in sync. Only developer-facing text (console logs, the lookup debug notes) stays in code.
+Changes show up on the next page load, without a restart. Server-side text (error messages, emails) updates too. The defaults, with every key, are in `copy/en.json`; on the server, `docker exec wishlist cat /app/copy/en.json` prints them. Overrides aren't type-checked: unknown keys (usually typos) are listed in `docker compose logs`, and if the file isn't valid JSON the app logs the error and uses the defaults. When an update adds new text, it uses the default until you override it.
+
+**In the repo (the defaults):** `copy/en.json`, grouped by screen. Components use `t('share.family.title')`. `{name}`-style placeholders are filled in, and keys with `one`/`other` children are plurals (`tn('lists.itemCount', 3)`). These keys are type-checked, so a missing or mistyped key fails `npm run check` and the build. Only developer-facing text (console logs, the lookup debug notes) stays in code.
 
 To add a shadcn component: `cd web && npx shadcn-svelte@latest add <name>`.
 

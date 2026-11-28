@@ -94,7 +94,8 @@
       "family": "Are you sure? This makes a new family link and the current one stops working, so anyone who has it will need the new one.",
       "owner": "Are you sure? This makes a new private link and the current one stops working, including anywhere you've bookmarked it."
     },
-    "resetDone": "New link ready. The old one no longer works."
+    "resetDone": "New link ready. The old one no longer works.",
+    "familyCopied": "Family link copied"
   },
   "shared": {
     "ownersList": "{name}'s wishlist",
@@ -148,7 +149,6 @@
       "refresh": "refreshed"
     },
     "step": "{provider} · {seconds} s",
-    "cost": "cost {cost}",
     "found": "Found: {fields}",
     "usedFor": "Used for: {fields}",
     "error": "Error: {error}",
@@ -158,19 +158,28 @@
       "title": "name",
       "price": "price",
       "imageUrl": "photo"
-    }
+    },
+    "credits": {
+      "one": "{count} credit",
+      "other": "{count} credits"
+    },
+    "zenrowsConfig": {
+      "1": "basic request",
+      "5": "JavaScript rendering",
+      "10": "premium proxies",
+      "25": "JavaScript rendering + premium proxies"
+    },
+    "oldCost": "cost ${cost}"
   },
   "profile": {
     "yourName": "Your name",
-    "nameDetail": "This is what family see on your lists, like “{example}”.",
-    "namePlaceholder": "e.g. Aaron",
+    "nameDetail": "This is the name family see on your lists.",
     "prompt": {
       "title": "What should family call you?",
       "detail": "Your lists will show this name instead of your email."
     },
     "saved": "Name saved",
-    "edit": "Change your name",
-    "exampleName": "Aaron"
+    "edit": "Change your name"
   },
   "errors": {
     "notFound": "That doesn't exist, or the link was revoked.",

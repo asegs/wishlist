@@ -14,6 +14,8 @@ services:
       - "127.0.0.1:${WISHLIST_PORT:-3000}:3000"
     volumes:
       - wishlist-data:/data
+      # Text overrides: put your changes in ./config/copy.json (see README, "Changing the wording").
+      - ./config:/config:ro
 
 volumes:
   wishlist-data:

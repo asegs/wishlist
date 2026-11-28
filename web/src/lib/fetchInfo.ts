@@ -1,6 +1,13 @@
 // Formats an item's lookup record for the editor's "lookup details" popup.
 import type { CoreField, FetchInfo, Item } from './api';
-import { t } from './copy';
+import { t, tn } from './copy';
+
+/** "25 credits (JavaScript rendering + premium proxies)": ZenRows bills 1, 5, 10 or 25 per request. */
+function credits(n: number): string {
+  const key = `lookupInfo.zenrowsConfig.${n}`;
+  const config = t(key as any);
+  return config === key ? tn('lookupInfo.credits', n) : `${tn('lookupInfo.credits', n)} (${config})`;
+}
 
 const secs = (ms: number) => (ms / 1000).toFixed(1);
 
@@ -22,7 +29,7 @@ export function describeLookup(item: Item): string {
 
   info.steps.forEach((step, i) => {
     lines.push('', t('lookupInfo.step', { provider: step.provider, seconds: secs(step.ms) })
-      + (step.cost ? ` · ${t('lookupInfo.cost', { cost: step.cost })}` : ''));
+      + (step.credits ? ` · ${credits(step.credits)}` : step.cost ? ` · ${t('lookupInfo.oldCost', { cost: step.cost })}` : ''));
     lines.push(`  ${t('lookupInfo.found', { fields: list(step.found) })}`);
     if (i > 0 && info.backupFilled) lines.push(`  ${t('lookupInfo.usedFor', { fields: list(info.backupFilled) })}`);
     for (const note of step.notes) lines.push(`  ${note}`);
