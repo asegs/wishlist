@@ -284,8 +284,10 @@
     "urlPlaceholder": "https://…",
     "into": "Add to",
     "newList": "A new list",
-    "submit": "Import",
-    "busy": "Importing…",
+    "submit": {
+      "one": "Import {count} item",
+      "other": "Import {count} items"
+    },
     "untitled": "Imported list",
     "done": {
       "one": "Imported {count} item",
@@ -298,7 +300,13 @@
     "errors": {
       "unsupported": "Unsupported third party wishlist",
       "failed": "Couldn't open that wishlist. Check the link works, then try again.",
-      "empty": "That wishlist has no items to import."
-    }
+      "empty": "That wishlist has no items to import.",
+      "expired": "That took a while, so the wishlist needs opening again. Paste the link and continue."
+    },
+    "continue": "Continue",
+    "checking": "Opening the wishlist…",
+    "pickTitle": "Import from…",
+    "pickDetail": "Pick what to bring in. Items already on this list aren't shown.",
+    "none": "Everything on that wishlist is already here."
   }
 }

@@ -5,13 +5,12 @@
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
   import { Skeleton } from '$lib/components/ui/skeleton';
-  import { Badge } from '$lib/components/ui/badge';
   import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-  import GiftIcon from '@lucide/svelte/icons/gift';
   import { toast } from 'svelte-sonner';
   import { LONG_TOAST } from '$lib/utils';
   import { api, type Item } from '$lib/api';
   import ImportForm from './ImportForm.svelte';
+  import ItemPicker from './ItemPicker.svelte';
 
   let { open = $bindable(false), listId, hasOtherLists, ondone }: {
     open?: boolean;
@@ -40,24 +39,6 @@
     } catch (e) { toast.error((e as Error).message, { duration: LONG_TOAST }); open = false; }
   }
 
-  const isOn = (id: number) => selected.includes(id);
-  function toggleItem(id: number) {
-    selected = isOn(id) ? selected.filter(x => x !== id) : [...selected, id];
-  }
-  /** List checkbox: ticks every item in the list, or clears them if they're all ticked. */
-  function toggleList(c: Candidate) {
-    const ids = c.items.map(i => i.id);
-    const allOn = ids.every(isOn);
-    selected = allOn ? selected.filter(x => !ids.includes(x)) : [...new Set([...selected, ...ids])];
-  }
-  const countOn = (c: Candidate) => c.items.filter(i => isOn(i.id)).length;
-
-  /** Lets a list checkbox show "some selected". */
-  function indeterminate(node: HTMLInputElement, value: boolean) {
-    node.indeterminate = value;
-    return { update: (v: boolean) => { node.indeterminate = v; } };
-  }
-
   async function submit() {
     busy = true;
     try {
@@ -80,7 +61,6 @@
       {/each}
     </div>
     {#if tab === 'link'}
-      <Dialog.Header><Dialog.Title>{t('import.title')}</Dialog.Title></Dialog.Header>
       <ImportForm {listId} oncancel={() => (open = false)} ondone={r => { open = false; ondone(r.added); }} />
     {:else if step === 'warn'}
       <Dialog.Header>
@@ -103,40 +83,8 @@
       {:else if candidates.length === 0}
         <p class="text-sm text-muted-foreground">{t('rollover.none')}</p>
       {:else}
-        <div class="grid max-h-[55vh] gap-3 overflow-auto pr-1">
-          {#each candidates as c (c.id)}
-            {@const on = countOn(c)}
-            <section class="rounded-lg border">
-              <label class="flex cursor-pointer items-center gap-3 border-b bg-muted/40 px-3 py-2">
-                <input type="checkbox" class="size-4 accent-primary" checked={on === c.items.length}
-                  use:indeterminate={on > 0 && on < c.items.length} onchange={() => toggleList(c)} />
-                <span class="flex flex-1 items-center gap-2 font-medium">
-                  {c.title}
-                  {#if c.completed}<Badge variant="secondary">{t('lists.completed')}</Badge>{/if}
-                </span>
-                <span class="text-xs text-muted-foreground">{t('rollover.selectedOf', { selected: on, total: c.items.length })}</span>
-              </label>
-              <ul class="divide-y">
-                {#each c.items as item (item.id)}
-                  <li>
-                    <label class="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted/30">
-                      <input type="checkbox" class="size-4 accent-primary" checked={isOn(item.id)} onchange={() => toggleItem(item.id)} />
-                      <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded border bg-white">
-                        {#if item.image_url}
-                          <img src={item.image_url} alt="" loading="lazy" referrerpolicy="no-referrer" class="size-full object-contain" />
-                        {:else}
-                          <GiftIcon class="size-4 text-muted-foreground/50" />
-                        {/if}
-                      </span>
-                      <span class="line-clamp-2 flex-1 text-sm">{item.title}</span>
-                      {#if item.price}<span class="text-sm text-muted-foreground">{item.price}</span>{/if}
-                    </label>
-                  </li>
-                {/each}
-              </ul>
-            </section>
-          {/each}
-        </div>
+        <ItemPicker bind:selected
+          groups={candidates.map(c => ({ ...c, badge: c.completed ? t('lists.completed') : undefined }))} />
       {/if}
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>

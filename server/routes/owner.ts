@@ -12,7 +12,7 @@ import { apiAuth, currentUser, field, notFound, urlField } from './util.ts';
 import { t } from '../copy.ts';
 import * as notify from '../notify.ts';
 import * as rollover from '../rollover.ts';
-import { addImported, fetchSourceList, findSource, ImportError } from '../importer.ts';
+import { addImported, findSource, ImportError, preview, takePreview } from '../importer.ts';
 
 export const ownerRoutes = Router();
 
@@ -105,20 +105,32 @@ ownerRoutes.post('/import/check', apiAuth, (req, res) => {
   res.json({ supported: !!findSource(String(req.body?.url ?? '')) });
 });
 
-/** Body: { url, listId? }. Adds to listId if given (skipping items already there), else makes a
- *  new list named after the source. */
-ownerRoutes.post('/import', apiAuth, async (req, res) => {
+/** Why an import step failed, as JSON the form shows in red. */
+function importFailed(res: Response, err: unknown) {
+  const reason = err instanceof ImportError ? err.reason : 'failed';
+  if (!(err instanceof ImportError)) console.error('[import]', err);
+  res.status(400).json({ error: t(`import.errors.${reason}`), reason });
+}
+
+/** Step 1. Body: { url, listId? }. Fetches the list and returns its items that aren't already on
+ *  listId (or all of them, for a new list), with a token for step 2. */
+ownerRoutes.post('/import/preview', apiAuth, async (req, res) => {
+  const listId = req.body?.listId != null ? ownList(req.body.listId, res)?.id : null;
+  if (listId === undefined) return notFound(res);
+  try { res.json(await preview(currentUser(res)!.id, listId, String(req.body?.url ?? ''))); } catch (err) { importFailed(res, err); }
+});
+
+/** Step 2. Body: { token, items: [source item ids] }. Adds them to the list chosen in step 1, or
+ *  to a new list named after the source. */
+ownerRoutes.post('/import', apiAuth, (req, res) => {
   const owner = currentUser(res)!;
-  const target = req.body?.listId != null ? ownList(req.body.listId, res) : undefined;
-  if (req.body?.listId != null && !target) return notFound(res);
-  let source;
-  try { source = await fetchSourceList(String(req.body?.url ?? '')); } catch (err) {
-    const reason = err instanceof ImportError ? err.reason : 'failed';
-    if (!(err instanceof ImportError)) console.error('[import]', err);
-    return res.status(400).json({ error: t(`import.errors.${reason}`), reason });
-  }
-  const list = target ?? db.createList(owner.id, (source.title ?? t('import.untitled')).slice(0, 120), null);
-  const { added, skipped } = addImported(list.id, source);
+  let p;
+  try { p = takePreview(owner.id, String(req.body?.token ?? '')); } catch (err) { return importFailed(res, err); }
+  const ids: string[] = Array.isArray(req.body?.items) ? req.body.items.map(String) : [];
+  const target = p.listId != null ? ownList(p.listId, res) : undefined;
+  if (p.listId != null && !target) return notFound(res); // deleted in the meantime
+  const list = target ?? db.createList(owner.id, (p.source.title ?? t('import.untitled')).slice(0, 120), null);
+  const { added, skipped } = addImported(list.id, p.source, ids);
   res.status(201).json({ list, added, skipped });
 });
 

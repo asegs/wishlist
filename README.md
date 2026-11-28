@@ -21,7 +21,7 @@ If you have more than one list, the **Roll over** button next to Share (and a pr
 
 ## Importing from other wishlist sites
 
-A one-off move from another site. **Import** (next to New list on My lists) and the **From a link** tab in **Roll over** (shown on every list) take a link to a wishlist elsewhere. They copy its items, with name, price, photo and description, into a new or existing list. The UI doesn't name any site: as you type, the server checks the link against the sites it supports, and anything else shows "Unsupported third party wishlist" in red.
+A one-off move from another site. **Import** (next to New list on My lists) and the **From a link** tab in **Roll over** (shown on every list) take a link to a wishlist elsewhere. Like Roll over, it then lists the wishlist's items with checkboxes, all ticked, so you can see what's coming and untick anything before importing. Items come in with name, price, photo and description, into a new or existing list. The fetched wishlist is kept on the server for 30 minutes between the two steps, so approving doesn't fetch it again. The UI doesn't name any site: as you type, the server checks the link against the sites it supports, and anything else shows "Unsupported third party wishlist" in red.
 
 Supported now: mywishlist.online (`/w/<code>/<name>` links). To add a site, write an `ImportSource` in `server/importers/` (see `mywishlist.ts`) and add it to `SOURCES` in `server/importer.ts`.
 

@@ -93,9 +93,12 @@ export const api = {
   rollOver: (listId: number, itemIds: number[]) => request<Item[]>('POST', `/lists/${listId}/rollover`, { items: itemIds }),
   /** Whether a link is from a wishlist site we can import from. */
   checkImport: (url: string) => request<{ supported: boolean }>('POST', '/import/check', { url }),
-  /** One-off copy of another site's wishlist, into listId or (without it) a new list. */
-  importList: (url: string, listId?: number) =>
-    request<{ list: List; added: Item[]; skipped: number }>('POST', '/import', { url, listId }),
+  /** Import step 1: open another site's wishlist. Items already on listId are left out. */
+  importPreview: (url: string, listId?: number) =>
+    request<{ token: string; title: string | null; skipped: number; items: { id: string; title: string; price: string | null; image_url: string | null }[] }>('POST', '/import/preview', { url, listId }),
+  /** Import step 2: add the ticked items, to the list from step 1 or (without one) a new list. */
+  importItems: (token: string, itemIds: string[]) =>
+    request<{ list: List; added: Item[]; skipped: number }>('POST', '/import', { token, items: itemIds }),
   resetLink: (listId: number, kind: LinkKind) => request<ShareLink>('POST', `/lists/${listId}/links/${kind}/reset`),
 
   addItem: (listId: number, data: ItemInput, editCode?: string) =>
