@@ -27,6 +27,8 @@ export interface FetchInfo {
   steps: { provider: string; ms: number; found: CoreField[]; error?: string; credits?: number; cost?: string; requestIds?: string[]; notes: string[] }[];
   backupFilled?: CoreField[];
   backupSkipped?: string;
+  /** Set when the item was rolled over from another list. */
+  copiedFrom?: { listId: number; listTitle: string; itemId: number; at: string };
 }
 export type ItemInput = Partial<Pick<Item, 'url' | 'title' | 'image_url' | 'price' | 'notes'>>;
 export type LinkKind = 'family' | 'owner';

@@ -183,7 +183,9 @@
     "requestId": {
       "one": "Request ID: {ids}",
       "other": "Request IDs: {ids}"
-    }
+    },
+    "copied": "Copied from “{list}” on {date}.",
+    "copiedOriginal": "Copied from “{list}” on {date}. The details below are from the original lookup."
   },
   "profile": {
     "yourName": "Your name",

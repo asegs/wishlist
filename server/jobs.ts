@@ -27,6 +27,15 @@ export interface FetchInfo {
   backupFilled?: string[];
   /** Why the backup didn't run, when something was missing. */
   backupSkipped?: string;
+  /** Set when the item was rolled over from another list; kept through later refreshes. */
+  copiedFrom?: CopiedFrom;
+}
+export interface CopiedFrom { listId: number; listTitle: string; itemId: number; at: string }
+
+/** The item's current lookup record, if it has a readable one. */
+export function readFetchInfo(item: Pick<db.Item, 'fetch_info'>): Partial<FetchInfo> | null {
+  if (!item.fetch_info) return null;
+  try { return JSON.parse(item.fetch_info); } catch { return null; }
 }
 
 const running = new Set<number>();
@@ -45,7 +54,9 @@ async function run(job: Job) {
   if (!url) return db.setFetchStatus(job.itemId, null);
 
   const started = Date.now();
+  const previous = readFetchInfo(db.getItem(job.itemId) ?? { fetch_info: null });
   const info: FetchInfo = { mode: job.mode, startedAt: new Date(started).toISOString(), steps: [] };
+  if (previous?.copiedFrom) info.copiedFrom = previous.copiedFrom; // a refresh doesn't erase where it came from
   const save = () => db.setFetchInfo(job.itemId, info);
 
   const primary = await primaryLookup(url);

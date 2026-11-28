@@ -1,6 +1,7 @@
 // "Roll over": copy the unreserved items from an owner's other lists into one list.
 // Seeing what's left over hints at what was reserved, so the UI warns before calling this.
 import * as db from './db.ts';
+import { readFetchInfo } from './jobs.ts';
 
 /** Two items are "the same" if they link to the same page (ignoring tracking parameters and
  *  #fragments), or, without links, have the same name. */
@@ -40,14 +41,19 @@ export function rollOver(ownerId: string, targetListId: number, itemIds: number[
   const wanted = new Set(itemIds);
   const seen = new Set(db.itemsForList(targetListId).map(itemKey));
   const created: db.Item[] = [];
+  const at = new Date().toISOString();
   for (const list of db.listsForOwner(ownerId)) {
     if (list.id === targetListId) continue;
     for (const item of rollable(list.id, seen)) {
       if (!wanted.has(item.id)) continue;
       seen.add(itemKey(item)); // also skips the same item picked from two old lists
-      created.push(db.createItem(targetListId, {
+      const copy = db.createItem(targetListId, {
         url: item.url, title: item.title, image_url: item.image_url, price: item.price, notes: item.notes,
-      }));
+      });
+      // Keep the original's lookup record and status, and note where the copy came from.
+      const info = { ...readFetchInfo(item), copiedFrom: { listId: list.id, listTitle: list.title, itemId: item.id, at } };
+      db.setFetchStatusAndInfo(copy.id, item.fetch_status === 'pending' ? null : item.fetch_status, info);
+      created.push(db.getItem(copy.id)!);
     }
   }
   return created;

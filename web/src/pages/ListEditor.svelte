@@ -83,8 +83,8 @@
           <ImportIcon /> {t('rollover.short')}
         </Button>
       {/if}
-      <Button size="sm" onclick={share}><ShareIcon /> {t('share.button')}</Button>
       <Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}><SettingsIcon /> {t('editor.settings')}</Button>
+      <Button size="sm" onclick={share}><ShareIcon /> {t('share.button')}</Button>
     </div>
   </div>
 

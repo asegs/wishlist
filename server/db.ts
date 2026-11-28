@@ -190,6 +190,8 @@ export function updateItem(id: number, f: ItemFields) {
 export const deleteItem = (id: number) => run('DELETE FROM items WHERE id = ?', id);
 export const setFetchStatus = (id: number, status: FetchStatus | null) =>
   run('UPDATE items SET fetch_status = ? WHERE id = ?', status, id);
+export const setFetchStatusAndInfo = (id: number, status: FetchStatus | null, info: unknown) =>
+  run('UPDATE items SET fetch_status = ?, fetch_info = ? WHERE id = ?', status, info == null ? null : JSON.stringify(info), id);
 export const setFetchInfo = (id: number, info: unknown) =>
   run('UPDATE items SET fetch_info = ? WHERE id = ?', JSON.stringify(info), id);
 export const pendingItems = () => all<Item>("SELECT * FROM items WHERE fetch_status = 'pending'");
