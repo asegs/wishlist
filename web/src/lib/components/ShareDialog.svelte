@@ -10,7 +10,7 @@
   import UsersIcon from '@lucide/svelte/icons/users';
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import { toast } from 'svelte-sonner';
-  import { ask } from '$lib/confirm.svelte';
+  import { askAfterClosing } from '$lib/confirm.svelte';
   import { api, shareUrl, type LinkKind, type List, type ListLinks } from '$lib/api';
 
   let { open = $bindable(false), list, links = $bindable() }: {
@@ -28,7 +28,10 @@
 
   let resetting = $state<LinkKind | null>(null);
   async function reset(kind: LinkKind) {
-    if (!(await ask({ title: t('share.confirmResetTitle'), message: t(`share.confirmReset.${kind}`), action: t('share.confirmResetAction') }))) return;
+    const ok = await askAfterClosing(() => (open = false),
+      { title: t('share.confirmResetTitle'), message: t(`share.confirmReset.${kind}`), action: t('share.confirmResetAction') });
+    open = true; // back to Share either way, so the new (or unchanged) link is right there
+    if (!ok) return;
     resetting = kind;
     try {
       links = { ...links, [kind]: await api.resetLink(list.id, kind) };

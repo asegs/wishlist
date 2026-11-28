@@ -20,7 +20,7 @@
   import RolloverDialog from '$lib/components/RolloverDialog.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
   import NotFound from './NotFound.svelte';
-  import { ask } from '$lib/confirm.svelte';
+  import { askAfterClosing } from '$lib/confirm.svelte';
 
   let { id }: { id: string } = $props();
 
@@ -65,8 +65,9 @@
   }
   /** Reveal and complete: permanent, so ask first. */
   async function reveal() {
-    const ok = await ask({ title: t('editor.reveal.confirmTitle'), message: t('editor.reveal.confirm'), action: t('editor.reveal.action'), destructive: true });
-    if (!ok) return;
+    const ok = await askAfterClosing(() => (settingsOpen = false),
+      { title: t('editor.reveal.confirmTitle'), message: t('editor.reveal.confirm'), action: t('editor.reveal.action'), destructive: true });
+    if (!ok) { settingsOpen = true; return; } // back to Settings
     try {
       const d = await api.reveal(list!.id);
       list = d.list; reservations = d.reservations;
@@ -76,7 +77,9 @@
   }
 
   async function deleteList() {
-    if (!(await ask({ title: t('editor.confirmDeleteListTitle'), message: t('editor.confirmDeleteList'), action: t('editor.deleteList'), destructive: true }))) return;
+    const ok = await askAfterClosing(() => (settingsOpen = false),
+      { title: t('editor.confirmDeleteListTitle'), message: t('editor.confirmDeleteList'), action: t('editor.deleteList'), destructive: true });
+    if (!ok) { settingsOpen = true; return; } // back to Settings
     try { await api.deleteList(list!.id); navigate('/'); } catch (err) { fail(err); }
   }
 </script>

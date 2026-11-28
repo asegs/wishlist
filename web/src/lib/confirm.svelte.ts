@@ -22,6 +22,17 @@ export function ask(options: ConfirmOptions): Promise<boolean> {
   return new Promise(r => { resolve = r; });
 }
 
+/**
+ * ask() from inside another dialog. Two open dialogs fight over focus, and the confirmation
+ * closes itself at once (as a "no"). So close the current dialog, let its close animation
+ * finish, then ask. The caller reopens it afterwards if it should.
+ */
+export async function askAfterClosing(close: () => void, options: ConfirmOptions): Promise<boolean> {
+  close();
+  await new Promise(resolve => setTimeout(resolve, 250));
+  return ask(options);
+}
+
 export function answer(ok: boolean) {
   confirmState.open = false;
   resolve?.(ok);
