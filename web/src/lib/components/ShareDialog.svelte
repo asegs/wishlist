@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LONG_TOAST } from '$lib/utils';
   // The list's two links in one modal: the family link up front, your private link below.
   import { t } from '$lib/copy';
   import * as Dialog from '$lib/components/ui/dialog';
@@ -31,7 +32,7 @@
     try {
       links = { ...links, [kind]: await api.resetLink(list.id, kind) };
       toast.success(t('share.resetDone'));
-    } catch (e) { toast.error((e as Error).message); } finally { resetting = null; }
+    } catch (e) { toast.error((e as Error).message, { duration: LONG_TOAST }); } finally { resetting = null; }
   }
 
   const selectAll = (e: Event) => (e.currentTarget as HTMLInputElement).select();

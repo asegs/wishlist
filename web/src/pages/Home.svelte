@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LONG_TOAST } from '$lib/utils';
   import { t, tn } from '$lib/copy';
   import * as Card from '$lib/components/ui/card';
   import { Button } from '$lib/components/ui/button';
@@ -21,7 +22,7 @@
   const suggestion = $derived(suggestListName(lists ?? []));
 
   $effect(() => {
-    if (session.user) api.lists().then(l => (lists = l)).catch(e => toast.error(e.message));
+    if (session.user) api.lists().then(l => (lists = l)).catch(e => toast.error(e.message, { duration: LONG_TOAST }));
   });
 
   async function create(e: SubmitEvent) {
@@ -29,7 +30,7 @@
     try {
       const list = await api.createList(title.trim() || suggestion);
       navigate(`/lists/${list.id}`);
-    } catch (err) { toast.error((err as Error).message); }
+    } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
 </script>
 

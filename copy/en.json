@@ -15,7 +15,8 @@
     "edit": "Edit",
     "delete": "Delete",
     "goHome": "Go home",
-    "optional": "optional"
+    "optional": "optional",
+    "close": "Close"
   },
   "landing": {
     "title": "Wishlists without the spoilers",

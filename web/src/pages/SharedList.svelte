@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LONG_TOAST } from '$lib/utils';
   import { t } from '$lib/copy';
   import * as Alert from '$lib/components/ui/alert';
   import * as Dialog from '$lib/components/ui/dialog';
@@ -43,12 +44,12 @@
       localStorage.setItem('wishlist:name', name);
       toast.success(email ? t('shared.reservedEmailed') : t('shared.reserved'));
       reserving = null;
-    } catch (err) { toast.error((err as Error).message); }
+    } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
     finally { busy = false; await load(); }
   }
 
   async function release(item: Item) {
-    try { await api.release(code, item.id); await load(); } catch (err) { toast.error((err as Error).message); }
+    try { await api.release(code, item.id); await load(); } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
 </script>
 

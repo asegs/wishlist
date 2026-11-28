@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LONG_TOAST } from '$lib/utils';
   import { t } from '$lib/copy';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
@@ -20,7 +21,7 @@
       session.user = await api.setDisplayName(name);
       toast.success(t('profile.saved'));
       open = false;
-    } catch (err) { toast.error((err as Error).message); } finally { saving = false; }
+    } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); } finally { saving = false; }
   }
 </script>
 

@@ -25,7 +25,8 @@
   });
 </script>
 
-<Toaster richColors position="top-center" />
+<!-- Confirmations disappear after 2 s; errors and warnings pass { duration: LONG_TOAST } so there is time to read them. -->
+<Toaster richColors position="top-center" duration={2000} />
 <div class="min-h-screen bg-muted/30">
   <Header />
   <main class="mx-auto max-w-5xl px-4 py-8">

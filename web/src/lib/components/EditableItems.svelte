@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LONG_TOAST } from '$lib/utils';
   import { t } from '$lib/copy';
   // Add / edit / re-fetch / delete items. Used by the logged-in list editor and by owner links.
   import { Button } from '$lib/components/ui/button';
@@ -7,12 +8,12 @@
   import RefreshIcon from '@lucide/svelte/icons/refresh-cw';
   import TrashIcon from '@lucide/svelte/icons/trash-2';
   import InfoIcon from '@lucide/svelte/icons/info';
-  import { describeLookup } from '$lib/fetchInfo';
   import LoaderIcon from '@lucide/svelte/icons/loader-2';
   import { toast } from 'svelte-sonner';
   import { api, type Item, type ItemInput } from '$lib/api';
   import ItemCard from './ItemCard.svelte';
   import ItemDialog from './ItemDialog.svelte';
+  import LookupDialog from './LookupDialog.svelte';
 
   let { listId, items = $bindable(), editCode }: {
     listId: number;
@@ -21,7 +22,7 @@
     editCode?: string;
   } = $props();
 
-  const fail = (e: unknown) => toast.error((e as Error).message);
+  const fail = (e: unknown) => toast.error((e as Error).message, { duration: LONG_TOAST });
 
   // Details are looked up in the background: poll items until their lookup finishes.
   $effect(() => {
@@ -34,7 +35,7 @@
           if (updated.fetch_status === 'incomplete') {
             const missing = !updated.price && !updated.image_url ? t('items.missing.both')
               : !updated.price ? t('items.missing.price') : t('items.missing.photo');
-            toast.info(t('items.incomplete', { missing, title: updated.title }));
+            toast.info(t('items.incomplete', { missing, title: updated.title }), { duration: LONG_TOAST });
           }
           replace(updated);
         } catch { /* deleted, or offline: try again next tick */ }
@@ -75,16 +76,8 @@
     } catch (err) { fail(err); } finally { refreshing = null; }
   }
 
-  /** Debug-style popup: which services ran, how long, what each found. Stays until closed. */
-  function showLookup(item: Item) {
-    toast(t('lookupInfo.title'), {
-      id: `lookup-${item.id}`,
-      description: `${item.title}\n\n${describeLookup(item)}`,
-      duration: Number.POSITIVE_INFINITY,
-      closeButton: true,
-      classes: { description: 'whitespace-pre-wrap font-mono text-xs leading-relaxed' },
-    });
-  }
+  /** Item whose lookup details are open in the dialog. */
+  let lookupItem = $state<Item | null>(null);
 
   async function remove(item: Item) {
     if (!confirm(t('items.confirmDelete', { title: item.title }))) return;
@@ -117,7 +110,7 @@
               </Button>
             {/if}
             <Button variant="ghost" size="icon-sm" onclick={() => remove(item)} aria-label={t('common.delete')} title={t('common.delete')}><TrashIcon /></Button>
-            <Button variant="ghost" size="icon-sm" onclick={() => showLookup(item)} aria-label={t('lookupInfo.button')} title={t('lookupInfo.button')}><InfoIcon /></Button>
+            <Button variant="ghost" size="icon-sm" onclick={() => (lookupItem = item)} aria-label={t('lookupInfo.button')} title={t('lookupInfo.button')}><InfoIcon /></Button>
           </div>
         </ItemCard>
       {/each}
@@ -126,3 +119,4 @@
 </div>
 
 <ItemDialog bind:open={dialogOpen} item={editing} onsave={save} />
+<LookupDialog bind:item={lookupItem} />

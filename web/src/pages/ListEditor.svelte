@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LONG_TOAST } from '$lib/utils';
   import { t } from '$lib/copy';
   import * as Dialog from '$lib/components/ui/dialog';
   import { Button } from '$lib/components/ui/button';
@@ -42,7 +43,7 @@
     });
   load();
 
-  const fail = (e: unknown) => toast.error((e as Error).message);
+  const fail = (e: unknown) => toast.error((e as Error).message, { duration: LONG_TOAST });
 
   // ---- list settings ----
   let settingsOpen = $state(false);

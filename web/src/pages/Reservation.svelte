@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LONG_TOAST } from '$lib/utils';
   import { t } from '$lib/copy';
   import { Button } from '$lib/components/ui/button';
   import { Skeleton } from '$lib/components/ui/skeleton';
@@ -16,7 +17,7 @@
   load();
 
   async function cancel() {
-    try { await api.cancelReservation(token); cancelled = true; } catch (e) { toast.error((e as Error).message); }
+    try { await api.cancelReservation(token); cancelled = true; } catch (e) { toast.error((e as Error).message, { duration: LONG_TOAST }); }
   }
 </script>
 
