@@ -19,8 +19,10 @@ export interface Step {
   ms: number;
   found: CoreField[];
   error?: string;
-  /** ZenRows credits used (X-Request-Credits), summed over retries. */
+  /** ZenRows credits used (X-Request-Credits), summed over retries. Zyte reports no cost. */
   credits?: number;
+  /** The provider's request ID(s), for their support. */
+  requestIds?: string[];
   notes: string[];
 }
 
@@ -77,6 +79,8 @@ async function zenrowsRequest(url: string, extract: boolean, step: Step): Promis
     });
     const credits = Number(res.headers.get('x-request-credits'));
     if (credits) step.credits = (step.credits ?? 0) + credits;
+    const requestId = res.headers.get('x-request-id');
+    if (requestId) (step.requestIds ??= []).push(requestId);
     const retryable = res.status === 429 || (res.status === 422 && attempt === 0);
     if (!retryable || attempt >= delays.length) return res;
     step.notes.push(`HTTP ${res.status}, retried after ${delays[attempt] / 1000} s`);
@@ -162,8 +166,12 @@ async function zyte(url: string, step: Step): Promise<Product> {
     body: JSON.stringify({ url, product: true }),
     signal: AbortSignal.timeout(180_000),
   });
+  const requestId = res.headers.get('request-id');
+  if (requestId) step.requestIds = [requestId];
   if (!res.ok) throw new Error(`Zyte HTTP ${res.status}`);
   const p = (await res.json()).product ?? {};
+  const probability = p.metadata?.probability;
+  if (typeof probability === 'number') step.notes.push(`Zyte confidence: ${Math.round(probability * 100)}%`);
   const images = [p.mainImage, ...(p.images ?? [])].map(i => (typeof i === 'string' ? i : i?.url)).filter(Boolean);
   const result = clean({
     title: p.name ? withBrand(p.name, p.brand?.name ?? p.brand) : undefined,

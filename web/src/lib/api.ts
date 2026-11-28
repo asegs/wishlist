@@ -24,7 +24,7 @@ export interface FetchInfo {
   startedAt: string;
   finishedAt?: string;
   totalMs?: number;
-  steps: { provider: string; ms: number; found: CoreField[]; error?: string; credits?: number; cost?: string; notes: string[] }[];
+  steps: { provider: string; ms: number; found: CoreField[]; error?: string; credits?: number; cost?: string; requestIds?: string[]; notes: string[] }[];
   backupFilled?: CoreField[];
   backupSkipped?: string;
 }

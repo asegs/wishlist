@@ -11,6 +11,15 @@ function credits(n: number): string {
 
 const secs = (ms: number) => (ms / 1000).toFixed(1);
 
+/** Credits for a step. Lookups from before credits were recorded stored ZenRows' USD cost
+ *  ("0.025", or "0.025 + 0.01" with retries), where 0.001 USD = 1 credit. */
+function stepCredits(step: FetchInfo['steps'][number]): number | undefined {
+  if (step.credits) return step.credits;
+  if (!step.cost) return undefined;
+  const usd = step.cost.split('+').reduce((sum, part) => sum + (Number(part.trim()) || 0), 0);
+  return usd ? Math.round(usd * 1000) : undefined;
+}
+
 export function describeLookup(item: Item): string {
   if (!item.fetch_info) return item.fetch_status === 'pending' ? t('lookupInfo.running') : t('lookupInfo.none');
   const info: FetchInfo = JSON.parse(item.fetch_info);
@@ -29,11 +38,12 @@ export function describeLookup(item: Item): string {
 
   info.steps.forEach((step, i) => {
     lines.push('', t('lookupInfo.step', { provider: step.provider, seconds: secs(step.ms) })
-      + (step.credits ? ` · ${credits(step.credits)}` : step.cost ? ` · ${t('lookupInfo.oldCost', { cost: step.cost })}` : ''));
+      + (stepCredits(step) ? ` · ${credits(stepCredits(step)!)}` : ''));
     lines.push(`  ${t('lookupInfo.found', { fields: list(step.found) })}`);
     if (i > 0 && info.backupFilled) lines.push(`  ${t('lookupInfo.usedFor', { fields: list(info.backupFilled) })}`);
     for (const note of step.notes) lines.push(`  ${note}`);
     if (step.error) lines.push(`  ${t('lookupInfo.error', { error: step.error })}`);
+    if (step.requestIds?.length) lines.push(`  ${tn('lookupInfo.requestId', step.requestIds.length, { ids: step.requestIds.join(', ') })}`);
   });
   if (info.backupSkipped) lines.push('', t('lookupInfo.backupSkipped', { reason: info.backupSkipped }));
   return lines.join('\n');
