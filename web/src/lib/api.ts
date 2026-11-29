@@ -58,6 +58,8 @@ export interface SharedList {
   /** On the private link only: the family link's code, for the Share button. */
   familyCode: string | null;
   ownerName: string | null;
+  /** Shop links go through an affiliate redirect: show the disclosure. */
+  affiliate: boolean;
   hidden: boolean;
   items: Item[];
   reservations: { item_id: number; name: string; mine: boolean }[] | null;

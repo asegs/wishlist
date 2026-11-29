@@ -135,6 +135,7 @@
       "detail": "Reservations are hidden here, so everything shows as available."
     },
     "empty": "Nothing on this list yet.",
+    "affiliate": "Buying through a shop link may earn this site a small commission, at no extra cost to you.",
     "reserve": "Reserve",
     "reservedByYou": "Reserved by you",
     "reservedBy": "Reserved by {name}",

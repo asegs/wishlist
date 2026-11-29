@@ -19,6 +19,8 @@ export const config = {
     zenrowsProxyCountry: process.env.ZENROWS_PROXY_COUNTRY || undefined, // e.g. "us": prices as seen there
     zyteApiKey: process.env.ZYTE_API_KEY || undefined,
   },
+  /** Skimlinks publisher ID (e.g. 123456X1234567): shop links on family views earn a commission. */
+  skimlinksId: process.env.SKIMLINKS_ID || undefined,
   email: {
     resendApiKey: process.env.RESEND_API_KEY || undefined,
     from: process.env.EMAIL_FROM ?? 'Wishlist <wishlist@example.com>',

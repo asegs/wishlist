@@ -133,6 +133,7 @@
         </ItemCard>
       {/each}
     </div>
+    {#if data.affiliate}<p class="mt-8 text-center text-xs text-muted-foreground">{t('shared.affiliate')}</p>{/if}
   {/if}
 
   <Dialog.Root open={!!reserving} onOpenChange={o => { if (!o) reserving = null; }}>

@@ -44,6 +44,10 @@ Items with the same name or link as one already there are skipped. Items reserve
 
 To change this on the server without a rebuild, put a full copy of the file in `config/providers.json` (on the droplet, `/opt/wishlist/config/providers.json`). It replaces the built-in `default` and `sites`, and it's picked up on the next lookup. The lookup details popup on each item shows which providers ran, which rule chose them, and what each one supplied.
 
+## Affiliate links (optional)
+
+With `SKIMLINKS_ID` set (the `123456X1234567` part of the Skimlinks script URL), shop links on family views go through `go.skimresources.com`. Skimlinks redirects to the shop's affiliate link if the shop has a program, or straight to the shop if not. No Skimlinks script is loaded, and stored links stay clean. The editor and private link show the plain links, and the family view adds a one-line disclosure under the items (`shared.affiliate` in the copy).
+
 ## Auth0 setup
 
 1. Create an application of type **Regular Web Application**. The free plan is plenty.

@@ -4,6 +4,7 @@ import * as db from '../db.ts';
 import * as notify from '../notify.ts';
 import { currentUser, field, notFound } from './util.ts';
 import { t } from '../copy.ts';
+import { affiliateOn, affiliateUrl } from '../affiliate.ts';
 
 export const sharedRoutes = Router();
 
@@ -56,7 +57,10 @@ sharedRoutes.get('/shared/:code', (req, res) => {
     // Never an email address: family links can be passed around.
     ownerName: (() => { const o = db.getUser(list.owner_id); return o ? db.displayName(o) : null; })(),
     hidden,
-    items: db.itemsForList(list.id).map(i => (canEdit ? i : { ...i, fetch_info: null })),
+    // Family see shop links through the affiliate redirect; editors see them as stored.
+    items: db.itemsForList(list.id).map(i => (canEdit ? i : { ...i, url: affiliateUrl(i.url), fetch_info: null })),
+    /** Shop links may earn a commission: the family view says so. */
+    affiliate: !canEdit && affiliateOn(),
     // When hidden, reservations are never even queried.
     reservations: hidden ? null : db.reservationsForList(list.id).map(r => ({
       item_id: r.item_id, name: r.name, mine: r.visitor_id === vid,
@@ -101,7 +105,7 @@ sharedRoutes.get('/reservations/:token', (req, res) => {
   const item = r && db.getItem(r.item_id);
   const list = item && db.getList(item.list_id);
   if (!r || !item || !list) return notFound(res);
-  res.json({ name: r.name, item, listTitle: list.title });
+  res.json({ name: r.name, item: { ...item, url: affiliateUrl(item.url), fetch_info: null }, listTitle: list.title, affiliate: affiliateOn() });
 });
 
 sharedRoutes.delete('/reservations/:token', (req, res) => {
