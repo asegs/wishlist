@@ -90,6 +90,14 @@ const migrations = [
   `ALTER TABLE items ADD COLUMN fetch_info TEXT;`,
   `ALTER TABLE users ADD COLUMN display_name TEXT;`,
   `ALTER TABLE lists ADD COLUMN revealed_at TEXT;`,
+  // Other people's lists a user keeps in their Saved tab. Keyed by the family link they saved,
+  // so resetting that link (to revoke it) also drops it from everyone's Saved tab.
+  `CREATE TABLE saved_lists (
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    link_id    INTEGER NOT NULL REFERENCES share_links(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, link_id)
+  );`,
 ];
 
 const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
@@ -193,6 +201,24 @@ export function resetLink(listId: number, kind: LinkKind): ShareLink {
   run('DELETE FROM share_links WHERE list_id = ? AND kind = ?', listId, kind);
   return createLink(listId, kind);
 }
+
+// ---- saved lists (other people's family links) ----
+export interface SavedList {
+  code: string; list_id: number; title: string; slug: string; revealed_at: string | null;
+  item_count: number; owner_id: string; saved_at: string;
+}
+export const savedLists = (userId: string) => all<SavedList>(
+  `SELECT s.code, l.id AS list_id, l.title, l.slug, l.revealed_at, l.owner_id, v.created_at AS saved_at,
+     (SELECT COUNT(*) FROM items i WHERE i.list_id = l.id) AS item_count
+   FROM saved_lists v JOIN share_links s ON s.id = v.link_id JOIN lists l ON l.id = s.list_id
+   WHERE v.user_id = ? ORDER BY v.created_at DESC, v.rowid DESC`, userId);
+export const isSaved = (userId: string, linkId: number) =>
+  !!one('SELECT 1 FROM saved_lists WHERE user_id = ? AND link_id = ?', userId, linkId);
+/** False if it was already saved. */
+export const saveList = (userId: string, linkId: number) =>
+  run('INSERT INTO saved_lists (user_id, link_id) VALUES (?, ?) ON CONFLICT DO NOTHING', userId, linkId).changes > 0;
+export const unsaveList = (userId: string, linkId: number) =>
+  run('DELETE FROM saved_lists WHERE user_id = ? AND link_id = ?', userId, linkId);
 
 // ---- items ----
 // Note: itemsForList never touches reservations, so pages built from it can't leak them.

@@ -64,6 +64,13 @@ export interface SharedList {
   items: Item[];
   reservations: { item_id: number; name: string; mine: boolean }[] | null;
   defaultName: string;
+  /** Logged in, on someone else's family link: whether it's in the Saved tab. Null: no Save button. */
+  saved: boolean | null;
+}
+/** Someone else's list in the Saved tab. code is its family link's code. */
+export interface SavedList {
+  code: string; title: string; slug: string; revealed_at: string | null;
+  item_count: number; saved_at: string; ownerName: string | null;
 }
 
 export class ApiError extends Error {
@@ -125,6 +132,11 @@ export const api = {
   reserve: (code: string, itemId: number, name: string, email: string) =>
     request<void>('POST', `/shared/${code}/items/${itemId}/reservation`, { name, email }),
   release: (code: string, itemId: number) => request<void>('DELETE', `/shared/${code}/items/${itemId}/reservation`),
+
+  saved: () => request<SavedList[]>('GET', '/saved'),
+  /** link: a full link or just the code. added is false if it was already saved. */
+  save: (link: string) => request<SavedList & { added: boolean }>('POST', '/saved', { link }),
+  unsave: (code: string) => request<void>('DELETE', `/saved/${encodeURIComponent(code)}`),
 
   reservation: (token: string) => request<{ name: string; item: Item; listTitle: string }>('GET', `/reservations/${token}`),
   cancelReservation: (token: string) => request<void>('DELETE', `/reservations/${token}`),

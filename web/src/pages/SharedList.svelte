@@ -12,6 +12,8 @@
   import CheckIcon from '@lucide/svelte/icons/check';
   import { toast } from 'svelte-sonner';
   import ShareIcon from '@lucide/svelte/icons/share-2';
+  import BookmarkIcon from '@lucide/svelte/icons/bookmark';
+  import BookmarkCheckIcon from '@lucide/svelte/icons/bookmark-check';
   import { api, sharePath, type Item, type SharedList } from '$lib/api';
   import ItemCard from '$lib/components/ItemCard.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
@@ -35,6 +37,15 @@
     } catch {
       toast(t('shared.mine.copyFailed'), { description: url, duration: Infinity, closeButton: true });
     }
+  }
+
+  /** Family link, logged in: keep this list in (or take it out of) the Saved tab. */
+  async function toggleSaved() {
+    try {
+      if (data!.saved) await api.unsave(code);
+      else { await api.save(code); toast.success(t('saved.added', { title: data!.list.title })); }
+      data!.saved = !data!.saved;
+    } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
 
   const reservationFor = (item: Item) => data?.reservations?.find(r => r.item_id === item.id);
@@ -91,6 +102,11 @@
     </div>
     {#if data.familyCode}
       <Button size="sm" class="shrink-0" onclick={shareFamily} title={t('shared.mine.shareTitle')}><ShareIcon /> {t('shared.mine.share')}</Button>
+    {:else if data.saved !== null}
+      <Button size="sm" variant={data.saved ? 'secondary' : 'outline'} class="shrink-0" onclick={toggleSaved}
+        title={t(data.saved ? 'saved.unsaveTitle' : 'saved.saveTitle')} aria-pressed={data.saved}>
+        {#if data.saved}<BookmarkCheckIcon /> {t('saved.savedButton')}{:else}<BookmarkIcon /> {t('saved.save')}{/if}
+      </Button>
     {/if}
   </div>
 

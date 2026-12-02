@@ -17,6 +17,7 @@
   import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
   import UserIcon from '@lucide/svelte/icons/user';
   import ImportIcon from '@lucide/svelte/icons/import';
+  import ListTabs from '$lib/components/ListTabs.svelte';
 
   let nameOpen = $state(false);
   let importOpen = $state(false);
@@ -53,6 +54,7 @@
     </div>
   </section>
 {:else}
+  <ListTabs />
   <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold tracking-tight">{t('lists.title')}</h1>

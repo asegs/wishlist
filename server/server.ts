@@ -7,6 +7,7 @@ import { config } from './config.ts';
 import { displayName, getUser, setDisplayName, upsertUser } from './db.ts';
 import { ownerRoutes } from './routes/owner.ts';
 import { sharedRoutes } from './routes/shared.ts';
+import { savedRoutes } from './routes/saved.ts';
 import { resumePendingLookups } from './jobs.ts';
 import { getCopy, t, writeTemplate } from './copy.ts';
 
@@ -68,6 +69,7 @@ app.patch('/api/me', (req, res) => {
 });
 app.use('/api', sharedRoutes);
 app.use('/api', ownerRoutes);
+app.use('/api', savedRoutes);
 app.use('/api', (_req, res) => res.status(404).json({ error: t('errors.notFound') }));
 
 // ---- Svelte app (built into web/dist) ----

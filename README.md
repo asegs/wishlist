@@ -19,6 +19,15 @@ When the gifts are opened, **Settings → Reveal who got what** permanently mark
 
 If you have more than one list, the **Roll over** button next to Share (and a prompt on empty lists) copies items **nobody reserved** from your other lists into this one. You tick the lists and the individual items to bring over. Because seeing what's left over can hint at what people got you, it warns first, and only then shows which lists have anything to bring over. Lists where everything was reserved, or whose leftovers are already here, are left out. Items count as already here if they link to the same page (tracking parameters ignored) or, without a link, have the same name. The old lists aren't changed. Logic: `server/rollover.ts`.
 
+## Saved lists
+
+Logged-in users have a **Saved** tab (`/saved`) for other people's lists: paste a link (or just its
+code), or open a family link and tap **Save**. Saved entries point at the family link, so resetting
+that link also removes it from everyone's Saved tab. A pasted private link is saved as its list's
+family link. On iPhone, a home-screen web app can't be chosen to open links (links always open in
+Safari), which is why there's a Paste button; Safari and the home-screen app keep separate logins,
+but both read the same Saved tab once logged in.
+
 ## Importing from other wishlist sites
 
 A one-off move from another site. **Import** (next to New list on My lists) and the **From a link** tab in **Roll over** (shown on every list) take a link to a wishlist elsewhere. Like Roll over, it then lists the wishlist's items with checkboxes, all ticked, so you can see what's coming and untick anything before importing. Items come in with name, price, photo and description, into a new or existing list. The fetched wishlist is kept on the server for 30 minutes between the two steps, so approving doesn't fetch it again. The UI doesn't name any site: as you type, the server checks the link against the sites it supports, and anything else shows "Unsupported third party wishlist" in red.
@@ -159,6 +168,7 @@ server/
   email.ts           sendEmail() wrapper
   routes/owner.ts    /api/lists, /api/items, /api/links   (login, or an owner-link code for item edits; never reads reservations)
   routes/shared.ts   /api/shared/:code, /api/reservations/:token   (no account)
+  routes/saved.ts    /api/saved   (login; other people's lists in the Saved tab)
 web/src/
   App.svelte         route table
   lib/api.ts         typed API client

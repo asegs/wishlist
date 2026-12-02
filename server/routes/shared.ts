@@ -65,6 +65,8 @@ sharedRoutes.get('/shared/:code', (req, res) => {
     reservations: hidden ? null : db.reservationsForList(list.id).map(r => ({
       item_id: r.item_id, name: r.name, mine: r.visitor_id === vid,
     })),
+    // Family links, logged in, not your own list: whether it's in your Saved tab (null: no Save button).
+    saved: link.kind === 'family' && currentUser(res) && !isOwner ? db.isSaved(currentUser(res)!.id, link.id) : null,
     defaultName: (() => { const u = currentUser(res); return (u && db.displayName(u)) ?? ''; })(),
   });
 });

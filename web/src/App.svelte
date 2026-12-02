@@ -8,10 +8,12 @@
   import SharedList from './pages/SharedList.svelte';
   import Reservation from './pages/Reservation.svelte';
   import NotFound from './pages/NotFound.svelte';
+  import Saved from './pages/Saved.svelte';
 
   // First match wins. "/:code/:slug?" is the catch-all for share links, so it goes last.
   const routes = [
     { pattern: '/', page: Home },
+    { pattern: '/saved', page: Saved },
     { pattern: '/lists/:id', page: ListEditor },
     { pattern: '/r/:token', page: Reservation },
     { pattern: '/:code/:slug?', page: SharedList },

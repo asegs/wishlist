@@ -234,7 +234,9 @@
     "enterYourName": "Enter your name.",
     "alreadyReserved": "Someone has already reserved this.",
     "nameNeeded": "Enter a name.",
-    "requestFailed": "Something went wrong ({status}). Try again."
+    "requestFailed": "Something went wrong ({status}). Try again.",
+    "notAWishlistLink": "That isn't a wishlist link or code. Check it and try again.",
+    "yourOwnList": "That's one of your own lists: it's under My lists."
   },
   "email": {
     "reservation": {
@@ -321,5 +323,27 @@
     "pickTitle": "Import from…",
     "pickDetail": "Pick what to bring in. Items already on this list aren't shown.",
     "none": "Everything on that wishlist is already here."
+  },
+  "saved": {
+    "tab": "Saved",
+    "title": "Saved lists",
+    "subtitle": "Wishlists people have sent you, so you don't have to keep the links.",
+    "placeholder": "Paste a link, or type its code",
+    "add": "Save",
+    "paste": "Paste",
+    "pasteTitle": "Paste the link you copied, and save it",
+    "pasteFailed": "Couldn't read the clipboard. Paste into the box instead.",
+    "empty": "Nothing saved yet. When someone sends you their wishlist, paste the link above, or open it while logged in and tap Save.",
+    "added": "Saved “{title}”",
+    "already": "“{title}” is already saved",
+    "removeTitle": "Remove from Saved",
+    "confirmRemoveTitle": "Remove from Saved?",
+    "confirmRemove": "“{title}” will no longer be listed here. The link itself still works.",
+    "confirmRemoveAction": "Remove",
+    "save": "Save",
+    "saveTitle": "Keep this list in your Saved tab",
+    "savedButton": "Saved",
+    "unsaveTitle": "Remove this list from your Saved tab",
+    "logIn": "Log in to keep the wishlists people send you in one place."
   }
 }
