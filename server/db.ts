@@ -233,6 +233,7 @@ export function updateItem(id: number, f: ItemFields) {
   run('UPDATE items SET url = ?, title = ?, image_url = ?, price = ?, notes = ? WHERE id = ?',
     f.url, f.title, f.image_url, f.price, f.notes, id);
 }
+export const setItemUrl = (id: number, url: string) => run('UPDATE items SET url = ? WHERE id = ?', url, id);
 export const deleteItem = (id: number) => run('DELETE FROM items WHERE id = ?', id);
 export const setFetchStatus = (id: number, status: FetchStatus | null) =>
   run('UPDATE items SET fetch_status = ? WHERE id = ?', status, id);

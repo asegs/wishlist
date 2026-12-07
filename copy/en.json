@@ -168,6 +168,8 @@
     "button": "Lookup details",
     "title": "Lookup details",
     "none": "No lookup for this item. It was added by hand.",
+    "expanded": "Short link {from} was swapped for the Amazon link it points to.",
+    "expandFailed": "Couldn't open short link {from} ({error}), so it was looked up as it is.",
     "running": "Still looking. Open this again in a moment.",
     "fetchedWith": "Fetched with: {providers}",
     "raced": "Fetched with: {providers}, at the same time (each answer fills what's still missing)",

@@ -36,6 +36,7 @@ export interface FetchInfo {
   /** The providers that were raced, and the site rule (providers.json) that picked them. */
   plan?: { providers: string[]; rule?: string };
   unconfigured?: string[];
+  expanded?: { from: string; to?: string; error?: string };
   /** Older lookups (backup after primary). */
   backupFilled?: CoreField[];
   backupSkipped?: string;

@@ -4,6 +4,7 @@
 import * as db from './db.ts';
 import { CORE_FIELDS, directLookup, lookupWith, missingFields, planLookup, type Product, type Step } from './lookup.ts';
 import { titleFromUrl } from './scrape.ts';
+import { expandShortLink, isShortLink } from './shortlinks.ts';
 import type { ImportedFrom } from './importer.ts';
 
 /** The title an item gets before its details arrive. */
@@ -27,6 +28,8 @@ export interface FetchInfo {
   steps: Step[];
   /** The providers that were raced, and the providers.json site rule that picked them. */
   plan?: { providers: string[]; rule?: string };
+  /** An Amazon short link that was swapped for the link it points to (url), before the lookup. */
+  expanded?: { from: string; to?: string; error?: string };
   /** Providers the rule lists that have no API key. */
   unconfigured?: string[];
   /** Older lookups (backup after primary): fields the backup filled in. */
@@ -58,7 +61,7 @@ export function lookupInBackground(job: Job) {
 }
 
 async function run(job: Job) {
-  const url = db.getItem(job.itemId)?.url;
+  let url = db.getItem(job.itemId)?.url;
   if (!url) return db.setFetchStatus(job.itemId, null);
 
   const started = Date.now();
@@ -68,6 +71,17 @@ async function run(job: Job) {
   if (previous?.copiedFrom) info.copiedFrom = previous.copiedFrom;
   if (previous?.importedFrom) info.importedFrom = previous.importedFrom;
   const save = () => db.setFetchInfo(job.itemId, info);
+
+  // a.co/amzn.to: store and look up the real Amazon link. If that fails, look up the short one.
+  if (isShortLink(url)) {
+    try {
+      const to = await expandShortLink(url);
+      info.expanded = to ? { from: url, to } : { from: url, error: 'no redirect' };
+      if (to) { db.setItemUrl(job.itemId, to); url = to; }
+    } catch (err) {
+      info.expanded = { from: url, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
 
   const plan = planLookup(url);
   info.plan = { providers: plan.providers, rule: plan.rule };

@@ -47,6 +47,9 @@ export function describeLookup(item: Item): string {
   const lines = [
     ...(copied ? [copied, ''] : []),
     ...(imported ? [imported, ''] : []),
+    ...(info.expanded ? [info.expanded.to
+      ? t('lookupInfo.expanded', { from: info.expanded.from })
+      : t('lookupInfo.expandFailed', { from: info.expanded.from, error: info.expanded.error ?? '' })] : []),
     info.plan && info.plan.providers.length > 1
       ? t('lookupInfo.raced', { providers: info.plan.providers.join(', ') })
       : t('lookupInfo.fetchedWith', { providers: (info.plan?.providers.length ? info.plan.providers : steps.map(s => s.provider)).join(' → ') || t('lookupInfo.nothing') }),
