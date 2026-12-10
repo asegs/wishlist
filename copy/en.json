@@ -150,7 +150,15 @@
     "confirmUndoTitle": "Cancel your reservation?",
     "confirmUndo": "“{title}” will be free for someone else to reserve.",
     "confirmUndoAction": "Cancel reservation",
-    "confirmUndoKeep": "Keep it"
+    "confirmUndoKeep": "Keep it",
+    "familiar": {
+      "title": "You look familiar!",
+      "detail": "This device has been used for {name}'s lists before. If this is your list, reservations stay hidden so nothing gets spoiled.",
+      "theOwner": "the owner",
+      "mine": "It's my list",
+      "notMine": "It's not my list",
+      "logIn": "Log in instead"
+    }
   },
   "reservation": {
     "title": "Your reservation",

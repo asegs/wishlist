@@ -9,6 +9,7 @@ import { ownerRoutes } from './routes/owner.ts';
 import { sharedRoutes } from './routes/shared.ts';
 import { savedRoutes } from './routes/saved.ts';
 import { resumePendingLookups } from './jobs.ts';
+import { rememberDevice } from './familiar.ts';
 import { getCopy, t, writeTemplate } from './copy.ts';
 
 const app = express();
@@ -45,6 +46,7 @@ app.use((req, res, next) => {
   if (u?.sub) {
     upsertUser({ id: u.sub, email: u.email ?? null, name: u.given_name ?? u.name ?? u.nickname ?? null });
     res.locals.user = getUser(u.sub);
+    rememberDevice(req, u.sub); // for "you look familiar" on their own family link, logged out
   }
   next();
 });

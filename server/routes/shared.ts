@@ -5,6 +5,7 @@ import * as notify from '../notify.ts';
 import { currentUser, field, notFound } from './util.ts';
 import { t } from '../copy.ts';
 import { affiliateOn, affiliateUrl } from '../affiliate.ts';
+import { looksLike, rememberDevice } from '../familiar.ts';
 
 export const sharedRoutes = Router();
 
@@ -26,13 +27,22 @@ function rememberNoSpoil(req: Request, res: Response, listId: number) {
   const ids = new Set(noSpoilLists(req)).add(String(listId));
   res.cookie('nospoil', [...ids].join('.'), { ...COOKIE, secure: req.secure });
 }
+/** Lists where this browser answered "I'm not the owner" to "you look familiar". */
+const notOwnerLists = (req: Request) => String(req.cookies.notowner ?? '').split('.').filter(Boolean);
+function rememberNotOwner(req: Request, res: Response, listId: number) {
+  const ids = new Set(notOwnerLists(req)).add(String(listId));
+  res.cookie('notowner', [...ids].join('.'), { ...COOKIE, secure: req.secure });
+}
 
 /** Resolve a share link code to its list, and whether reservations must be hidden. */
 function resolve(req: Request, res: Response) {
   const link = db.getLinkByCode(String(req.params.code));
   const list = link && db.getList(link.list_id);
   if (!link || !list) return undefined;
-  if (link.kind === 'owner') rememberNoSpoil(req, res, list.id);
+  if (link.kind === 'owner') {
+    rememberNoSpoil(req, res, list.id);
+    rememberDevice(req, list.owner_id); // the private link is the owner's, logged in or not
+  }
   // Revealed lists show reservations to everyone, the owner included.
   const hidden = !list.revealed_at && (link.kind === 'owner'
     || currentUser(res)?.id === list.owner_id
@@ -43,9 +53,16 @@ function resolve(req: Request, res: Response) {
 sharedRoutes.get('/shared/:code', (req, res) => {
   const found = resolve(req, res);
   if (!found) return notFound(res);
-  const { link, list, hidden } = found;
+  const { link, list } = found;
   const vid = visitorId(req, res);
   const isOwner = currentUser(res)?.id === list.owner_id;
+  // Logged out on a family link, from a device the owner has used: ask before showing reservations.
+  // Not if this browser already said no, or has reserved something here (the owner can't).
+  const familiar = link.kind === 'family' && !found.hidden && !list.revealed_at && !currentUser(res)
+    && !notOwnerLists(req).includes(String(list.id))
+    && looksLike(req, list.owner_id)
+    && !db.reservationsForList(list.id).some(r => r.visitor_id === vid);
+  const hidden = found.hidden || familiar;
   const canEdit = link.kind === 'owner' || isOwner;
   res.json({
     // The logged-in owner gets the full editor, even on the family link (see SharedList.svelte).
@@ -57,6 +74,8 @@ sharedRoutes.get('/shared/:code', (req, res) => {
     // Never an email address: family links can be passed around.
     ownerName: (() => { const o = db.getUser(list.owner_id); return o ? db.displayName(o) : null; })(),
     hidden,
+    /** Looks like the owner, logged out: the page asks "is this your list?" (reservations held back). */
+    familiar,
     // Family see shop links through the affiliate redirect; editors see them as stored.
     items: db.itemsForList(list.id).map(i => (canEdit ? i : { ...i, url: affiliateUrl(i.url), fetch_info: null })),
     /** Shop links may earn a commission: the family view says so. */
@@ -69,6 +88,15 @@ sharedRoutes.get('/shared/:code', (req, res) => {
     saved: link.kind === 'family' && currentUser(res) && !isOwner ? db.isSaved(currentUser(res)!.id, link.id) : null,
     defaultName: (() => { const u = currentUser(res); return (u && db.displayName(u)) ?? ''; })(),
   });
+});
+
+// Answers to "you look familiar". Mine: hide reservations in this browser, like the private link does.
+sharedRoutes.post('/shared/:code/familiar', (req, res) => {
+  const found = resolve(req, res);
+  if (!found) return notFound(res);
+  if (req.body?.mine === true) rememberNoSpoil(req, res, found.list.id);
+  else rememberNotOwner(req, res, found.list.id);
+  res.status(204).end();
 });
 
 function sharedItem(req: Request, res: Response) {

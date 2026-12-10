@@ -62,6 +62,8 @@ export interface SharedList {
   /** Shop links go through an affiliate redirect: show the disclosure. */
   affiliate: boolean;
   hidden: boolean;
+  /** Logged out, on a device the owner has used: ask whether this is their list (reservations held back). */
+  familiar: boolean;
   items: Item[];
   reservations: { item_id: number; name: string; mine: boolean }[] | null;
   defaultName: string;
@@ -79,11 +81,25 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
+/**
+ * Basic facts about this device, sent with every request, so the server can say "you look familiar"
+ * when a list's owner opens their own family link logged out. The server keeps only a hash.
+ * Screen sides are sorted so turning a phone doesn't change it.
+ */
+const deviceHint = (() => {
+  try {
+    const sides = [screen.width, screen.height].sort((a, b) => a - b).join('x');
+    return [sides, devicePixelRatio, Intl.DateTimeFormat().resolvedOptions().timeZone,
+      navigator.hardwareConcurrency ?? '', navigator.maxTouchPoints ?? ''].join('|');
+  } catch { return ''; }
+})();
+
 /** editCode: an owner-link code, which lets item edits work without logging in. */
 async function request<T>(method: string, path: string, body?: unknown, editCode?: string): Promise<T> {
   const headers: Record<string, string> = {};
   if (body) headers['Content-Type'] = 'application/json';
   if (editCode) headers['X-Edit-Code'] = editCode;
+  if (deviceHint) headers['X-Device'] = deviceHint;
   const res = await fetch(`/api${path}`, {
     method,
     headers,
@@ -133,6 +149,8 @@ export const api = {
   reserve: (code: string, itemId: number, name: string, email: string) =>
     request<void>('POST', `/shared/${code}/items/${itemId}/reservation`, { name, email }),
   release: (code: string, itemId: number) => request<void>('DELETE', `/shared/${code}/items/${itemId}/reservation`),
+  /** Answer to "you look familiar": mine hides reservations in this browser. */
+  familiar: (code: string, mine: boolean) => request<void>('POST', `/shared/${code}/familiar`, { mine }),
 
   saved: () => request<SavedList[]>('GET', '/saved'),
   /** link: a full link or just the code. added is false if it was already saved. */

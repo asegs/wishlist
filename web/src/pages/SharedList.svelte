@@ -48,6 +48,15 @@
     } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
 
+  // ---- "you look familiar": logged out, on a device the owner has used ----
+  // Reservations are held back until answered; closing the dialog keeps them hidden.
+  let askedFamiliar = $state(false);
+  async function answerFamiliar(mine: boolean) {
+    askedFamiliar = true;
+    try { await api.familiar(code, mine); await load(); }
+    catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
+  }
+
   const reservationFor = (item: Item) => data?.reservations?.find(r => r.item_id === item.id);
 
   // ---- reserve dialog ----
@@ -151,6 +160,20 @@
     </div>
     {#if data.affiliate}<p class="mt-8 text-center text-xs text-muted-foreground">{t('shared.affiliate')}</p>{/if}
   {/if}
+
+  <Dialog.Root open={data.familiar && !askedFamiliar} onOpenChange={o => { if (!o) askedFamiliar = true; }}>
+    <Dialog.Content>
+      <Dialog.Header>
+        <Dialog.Title>{t('shared.familiar.title')}</Dialog.Title>
+        <Dialog.Description>{t('shared.familiar.detail', { name: data.ownerName ?? t('shared.familiar.theOwner') })}</Dialog.Description>
+      </Dialog.Header>
+      <div class="grid gap-2">
+        <Button onclick={() => answerFamiliar(true)}>{t('shared.familiar.mine')}</Button>
+        <Button variant="outline" onclick={() => answerFamiliar(false)}>{t('shared.familiar.notMine')}</Button>
+        <Button variant="link" size="sm" href={`/login?returnTo=${encodeURIComponent(location.pathname)}`}>{t('shared.familiar.logIn')}</Button>
+      </div>
+    </Dialog.Content>
+  </Dialog.Root>
 
   <Dialog.Root open={!!reserving} onOpenChange={o => { if (!o) reserving = null; }}>
     <Dialog.Content>

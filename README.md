@@ -11,6 +11,8 @@ Every list has exactly two links, made when the list is created. The **Share** b
 
 Reservations are always hidden while you're logged in as the owner. The refresh icon next to either link replaces it with a new one, and the old one stops working at once. That's the fix if the private link is ever shared by mistake. Renaming or deleting the list still needs a login.
 
+**"You look familiar!"** If you open your own family link logged out (an incognito window, a different browser), reservations are held back and the page asks whether it's your list. *It's my list* makes that browser spoiler-free, like the private link; *It's not my list* shows reservations and doesn't ask again there. It recognises devices you've used logged in, or with your private link, in the last 90 days: the same device on the same network (IPv4 /24, IPv6 /64), or the same device anywhere when nobody else's device looks the same. "Device" is only basic browser facts: user agent, language, screen size, pixel ratio, time zone, CPU count and touch points. Only keyed hashes are stored (`known_devices`, see `server/familiar.ts`). It's a hint, not a guarantee: a new device or a browser that hides these facts won't be recognised, and someone with the same model of phone on your Wi-Fi may be asked too.
+
 ## Reveal and complete
 
 When the gifts are opened, **Settings → Reveal who got what** permanently marks a list as completed. You then see who reserved each item on all your views of it, including your private link. There's no undo. Family links work as before, but nobody can reserve through your private link, and you can't reserve on your own list. Completed lists come first in Roll over.
@@ -142,6 +144,7 @@ networks:
 
 In Pangolin, add a resource for the subdomain that targets `http://wishlist:3000` through a **Local** site.
 Turn off Pangolin's own authentication for that resource: family links must work without any login.
+The app reads the visitor's address from `X-Forwarded-For` (Traefik sets it), which "you look familiar" uses.
 
 ### Docker, built on the server
 
@@ -171,6 +174,7 @@ server/
   db.ts              schema migrations + all queries
   scrape.ts          product page → { title, imageUrl, price }
   email.ts           sendEmail() wrapper
+  familiar.ts        "you look familiar": hashed device/network hints for spotting the owner logged out
   routes/owner.ts    /api/lists, /api/items, /api/links   (login, or an owner-link code for item edits; never reads reservations)
   routes/shared.ts   /api/shared/:code, /api/reservations/:token   (no account)
   routes/saved.ts    /api/saved   (login; other people's lists in the Saved tab)

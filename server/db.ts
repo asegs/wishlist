@@ -98,6 +98,15 @@ const migrations = [
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, link_id)
   );`,
+  // Devices (and networks) people have used while logged in or on their private link, as keyed
+  // hashes only (see server/familiar.ts): spots the owner opening their own family link logged out.
+  `CREATE TABLE known_devices (
+    user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device    TEXT NOT NULL,
+    network   TEXT NOT NULL,
+    last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, device, network)
+  );`,
 ];
 
 const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
@@ -219,6 +228,26 @@ export const saveList = (userId: string, linkId: number) =>
   run('INSERT INTO saved_lists (user_id, link_id) VALUES (?, ?) ON CONFLICT DO NOTHING', userId, linkId).changes > 0;
 export const unsaveList = (userId: string, linkId: number) =>
   run('DELETE FROM saved_lists WHERE user_id = ? AND link_id = ?', userId, linkId);
+
+// ---- known devices (hashes only; see server/familiar.ts) ----
+const DEVICE_DAYS = 90;
+export function rememberDevice(userId: string, device: string, network: string) {
+  run(`INSERT INTO known_devices (user_id, device, network) VALUES (?, ?, ?)
+    ON CONFLICT DO UPDATE SET last_seen = CURRENT_TIMESTAMP`, userId, device, network);
+  run(`DELETE FROM known_devices WHERE last_seen < datetime('now', '-${DEVICE_DAYS} days')`);
+}
+/** How a visitor's device and network compare with the ones userId has used recently. */
+export function deviceMatch(userId: string, device: string, network: string) {
+  const recent = `last_seen >= datetime('now', '-${DEVICE_DAYS} days')`;
+  return {
+    /** Same device on the same network. */
+    exact: !!one(`SELECT 1 FROM known_devices WHERE user_id = ? AND device = ? AND network = ? AND ${recent}`, userId, device, network),
+    /** Same device, any network. */
+    device: !!one(`SELECT 1 FROM known_devices WHERE user_id = ? AND device = ? AND ${recent}`, userId, device),
+    /** Someone else has used a device that looks the same (e.g. the same phone model). */
+    shared: !!one(`SELECT 1 FROM known_devices WHERE user_id != ? AND device = ? AND ${recent}`, userId, device),
+  };
+}
 
 // ---- items ----
 // Note: itemsForList never touches reservations, so pages built from it can't leak them.
