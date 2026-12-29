@@ -86,6 +86,8 @@ sharedRoutes.get('/shared/:code', (req, res) => {
     })),
     // Family links, logged in, not your own list: whether it's in your Saved tab (null: no Save button).
     saved: link.kind === 'family' && currentUser(res) && !isOwner ? db.isSaved(currentUser(res)!.id, link.id) : null,
+    // Same conditions: whether you follow the owner (null: no Follow button).
+    following: link.kind === 'family' && currentUser(res) && !isOwner ? db.isFollowing(currentUser(res)!.id, list.owner_id) : null,
     defaultName: (() => { const u = currentUser(res); return (u && db.displayName(u)) ?? ''; })(),
   });
 });

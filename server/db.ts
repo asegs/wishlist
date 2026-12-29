@@ -107,6 +107,16 @@ const migrations = [
     last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, device, network)
   );`,
+  // People a user follows: all of their lists show in the follower's Saved tab (worked out when the
+  // tab loads, nothing is copied). Anyone who can open one of their family links may follow them.
+  `CREATE TABLE follows (
+    id          INTEGER PRIMARY KEY,
+    follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    followee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (follower_id, followee_id)
+  );
+  CREATE INDEX follows_followee ON follows(followee_id);`,
 ];
 
 const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
@@ -228,6 +238,25 @@ export const saveList = (userId: string, linkId: number) =>
   run('INSERT INTO saved_lists (user_id, link_id) VALUES (?, ?) ON CONFLICT DO NOTHING', userId, linkId).changes > 0;
 export const unsaveList = (userId: string, linkId: number) =>
   run('DELETE FROM saved_lists WHERE user_id = ? AND link_id = ?', userId, linkId);
+
+// ---- follows ----
+export interface Follow { id: number; follower_id: string; followee_id: string; created_at: string }
+export const isFollowing = (followerId: string, followeeId: string) =>
+  !!one('SELECT 1 FROM follows WHERE follower_id = ? AND followee_id = ?', followerId, followeeId);
+export const follow = (followerId: string, followeeId: string) =>
+  run('INSERT INTO follows (follower_id, followee_id) VALUES (?, ?) ON CONFLICT DO NOTHING', followerId, followeeId);
+export const unfollow = (followerId: string, followeeId: string) =>
+  run('DELETE FROM follows WHERE follower_id = ? AND followee_id = ?', followerId, followeeId);
+export const following = (userId: string) =>
+  all<Follow>('SELECT * FROM follows WHERE follower_id = ? ORDER BY created_at, id', userId);
+export const followers = (userId: string) =>
+  all<Follow>('SELECT * FROM follows WHERE followee_id = ? ORDER BY created_at, id', userId);
+export const getFollow = (id: number) => one<Follow>('SELECT * FROM follows WHERE id = ?', id);
+export const deleteFollow = (id: number) => run('DELETE FROM follows WHERE id = ?', id);
+/** Every list belonging to the people userId follows. */
+export const followedLists = (userId: string) => all<List & { item_count: number }>(
+  `SELECT l.*, (SELECT COUNT(*) FROM items i WHERE i.list_id = l.id) AS item_count
+   FROM follows f JOIN lists l ON l.owner_id = f.followee_id WHERE f.follower_id = ?`, userId);
 
 // ---- known devices (hashes only; see server/familiar.ts) ----
 const DEVICE_DAYS = 90;

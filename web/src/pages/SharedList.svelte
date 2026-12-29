@@ -14,6 +14,8 @@
   import ShareIcon from '@lucide/svelte/icons/share-2';
   import BookmarkIcon from '@lucide/svelte/icons/bookmark';
   import BookmarkCheckIcon from '@lucide/svelte/icons/bookmark-check';
+  import UserPlusIcon from '@lucide/svelte/icons/user-plus';
+  import UserCheckIcon from '@lucide/svelte/icons/user-check';
   import { api, sharePath, type Item, type SharedList } from '$lib/api';
   import ItemCard from '$lib/components/ItemCard.svelte';
   import EditableItems from '$lib/components/EditableItems.svelte';
@@ -45,6 +47,18 @@
       if (data!.saved) await api.unsave(code);
       else { await api.save(code); toast.success(t('saved.added', { title: data!.list.title })); }
       data!.saved = !data!.saved;
+    } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
+  }
+
+  /** Family link, logged in: follow the owner, so all their lists (new ones too) show in Saved. */
+  async function toggleFollowing() {
+    try {
+      if (data!.following) await api.unfollowOwner(code);
+      else {
+        await api.follow(code);
+        toast.success(data!.ownerName ? t('follow.followed', { name: data!.ownerName }) : t('follow.followedNoName'));
+      }
+      data!.following = !data!.following;
     } catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
 
@@ -112,10 +126,18 @@
     {#if data.familyCode}
       <Button size="sm" class="shrink-0" onclick={shareFamily} title={t('shared.mine.shareTitle')}><ShareIcon /> {t('shared.mine.share')}</Button>
     {:else if data.saved !== null}
-      <Button size="sm" variant={data.saved ? 'secondary' : 'outline'} class="shrink-0" onclick={toggleSaved}
-        title={t(data.saved ? 'saved.unsaveTitle' : 'saved.saveTitle')} aria-pressed={data.saved}>
-        {#if data.saved}<BookmarkCheckIcon /> {t('saved.savedButton')}{:else}<BookmarkIcon /> {t('saved.save')}{/if}
-      </Button>
+      <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
+        <Button size="sm" variant={data.saved ? 'secondary' : 'outline'} onclick={toggleSaved}
+          title={t(data.saved ? 'saved.unsaveTitle' : 'saved.saveTitle')} aria-pressed={data.saved}>
+          {#if data.saved}<BookmarkCheckIcon /> {t('saved.savedButton')}{:else}<BookmarkIcon /> {t('saved.save')}{/if}
+        </Button>
+        {#if data.following !== null}
+          <Button size="sm" variant={data.following ? 'secondary' : 'outline'} onclick={toggleFollowing} aria-pressed={data.following}
+            title={data.following ? t('follow.unfollowTitle') : data.ownerName ? t('follow.followTitle', { name: data.ownerName }) : t('follow.followTitleNoName')}>
+            {#if data.following}<UserCheckIcon /> {t('follow.following')}{:else}<UserPlusIcon /> {t('follow.follow')}{/if}
+          </Button>
+        {/if}
+      </div>
     {/if}
   </div>
 

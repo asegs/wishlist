@@ -30,6 +30,14 @@ family link. On iPhone, a home-screen web app can't be chosen to open links (lin
 Safari), which is why there's a Paste button; Safari and the home-screen app keep separate logins,
 but both read the same Saved tab once logged in.
 
+**Following.** On someone's family link, logged in, **Follow** puts every one of their lists in your
+Saved tab, including lists they make later. Nothing is copied: the tab is worked out when it loads, as
+your saved lists plus followed people's lists, each shown once. Completed (revealed) lists are hidden
+behind a "Show completed" toggle, which the device remembers. Anyone who can open one of your family
+links can follow you. **My lists** shows who follows you, and you can remove them there. A removed
+follower could follow again while they still have one of your family links, so reset that link too.
+You stop following someone from the chips on the Saved tab, or from their list's page.
+
 ## Importing from other wishlist sites
 
 A one-off move from another site. **Import** (next to New list on My lists) and the **From a link** tab in **Roll over** (shown on every list) take a link to a wishlist elsewhere. Like Roll over, it then lists the wishlist's items with checkboxes, all ticked, so you can see what's coming and untick anything before importing. Items come in with name, price, photo and description, into a new or existing list. The fetched wishlist is kept on the server for 30 minutes between the two steps, so approving doesn't fetch it again. The UI doesn't name any site: as you type, the server checks the link against the sites it supports, and anything else shows "Unsupported third party wishlist" in red.
@@ -177,7 +185,7 @@ server/
   familiar.ts        "you look familiar": hashed device/network hints for spotting the owner logged out
   routes/owner.ts    /api/lists, /api/items, /api/links   (login, or an owner-link code for item edits; never reads reservations)
   routes/shared.ts   /api/shared/:code, /api/reservations/:token   (no account)
-  routes/saved.ts    /api/saved   (login; other people's lists in the Saved tab)
+  routes/saved.ts    /api/saved   (login; other people's lists in the Saved tab; following)
 web/src/
   App.svelte         route table
   lib/api.ts         typed API client

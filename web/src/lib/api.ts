@@ -69,12 +69,20 @@ export interface SharedList {
   defaultName: string;
   /** Logged in, on someone else's family link: whether it's in the Saved tab. Null: no Save button. */
   saved: boolean | null;
+  /** Same conditions: whether you follow the owner. Null: no Follow button. */
+  following: boolean | null;
 }
-/** Someone else's list in the Saved tab. code is its family link's code. */
+/**
+ * Someone else's list in the Saved tab. code is its family link's code. saved: you saved it
+ * yourself (it can be removed); followed: it's there because you follow its owner.
+ */
 export interface SavedList {
   code: string; title: string; slug: string; revealed_at: string | null;
-  item_count: number; saved_at: string; ownerName: string | null;
+  item_count: number; added_at: string; ownerName: string | null;
+  saved?: boolean; followed?: boolean;
 }
+/** Someone you follow, or who follows you. id is the follow's, for removing it. */
+export interface Person { id: number; name: string | null }
 
 export class ApiError extends Error {
   status: number;
@@ -152,10 +160,16 @@ export const api = {
   /** Answer to "you look familiar": mine hides reservations in this browser. */
   familiar: (code: string, mine: boolean) => request<void>('POST', `/shared/${code}/familiar`, { mine }),
 
-  saved: () => request<SavedList[]>('GET', '/saved'),
+  saved: () => request<{ lists: SavedList[]; following: Person[] }>('GET', '/saved'),
   /** link: a full link or just the code. added is false if it was already saved. */
   save: (link: string) => request<SavedList & { added: boolean }>('POST', '/saved', { link }),
   unsave: (code: string) => request<void>('DELETE', `/saved/${encodeURIComponent(code)}`),
+  /** Follow the owner of a family link: all their lists show in your Saved tab. */
+  follow: (code: string) => request<void>('POST', `/shared/${code}/follow`),
+  unfollowOwner: (code: string) => request<void>('DELETE', `/shared/${code}/follow`),
+  unfollow: (followId: number) => request<void>('DELETE', `/following/${followId}`),
+  followers: () => request<Person[]>('GET', '/followers'),
+  removeFollower: (followId: number) => request<void>('DELETE', `/followers/${followId}`),
 
   reservation: (token: string) => request<{ name: string; item: Item; listTitle: string }>('GET', `/reservations/${token}`),
   cancelReservation: (token: string) => request<void>('DELETE', `/reservations/${token}`),

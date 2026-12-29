@@ -246,7 +246,8 @@
     "nameNeeded": "Enter a name.",
     "requestFailed": "Something went wrong ({status}). Try again.",
     "notAWishlistLink": "That isn't a wishlist link or code. Check it and try again.",
-    "yourOwnList": "That's one of your own lists: it's under My lists."
+    "yourOwnList": "That's one of your own lists: it's under My lists.",
+    "followYourself": "That's your own list: you can't follow yourself."
   },
   "email": {
     "reservation": {
@@ -337,13 +338,13 @@
   "saved": {
     "tab": "Saved",
     "title": "Saved lists",
-    "subtitle": "Wishlists people have sent you, so you don't have to keep the links.",
+    "subtitle": "Wishlists people have sent you, and every list from people you follow.",
     "placeholder": "Paste a link, or type its code",
     "add": "Save",
     "paste": "Paste",
     "pasteTitle": "Paste the link you copied, and save it",
     "pasteFailed": "Couldn't read the clipboard. Paste into the box instead.",
-    "empty": "Nothing saved yet. When someone sends you their wishlist, paste the link above, or open it while logged in and tap Save.",
+    "empty": "Nothing here yet. When someone sends you their wishlist, paste the link above, or open it while logged in and tap Save, or Follow to get all their lists.",
     "added": "Saved “{title}”",
     "already": "“{title}” is already saved",
     "removeTitle": "Remove from Saved",
@@ -354,6 +355,32 @@
     "saveTitle": "Keep this list in your Saved tab",
     "savedButton": "Saved",
     "unsaveTitle": "Remove this list from your Saved tab",
-    "logIn": "Log in to keep the wishlists people send you in one place."
+    "logIn": "Log in to keep the wishlists people send you in one place.",
+    "showCompleted": "Show completed ({count})",
+    "hideCompleted": "Hide completed",
+    "allCompleted": "Every list here is completed.",
+    "viaFollow": "Here because you follow {name}",
+    "viaFollowNoName": "Here because you follow its owner"
+  },
+  "follow": {
+    "follow": "Follow",
+    "following": "Following",
+    "followTitle": "See all of {name}'s lists in your Saved tab, new ones too",
+    "followTitleNoName": "See all of this person's lists in your Saved tab, new ones too",
+    "unfollowTitle": "Stop following",
+    "followed": "Following {name}: their lists will show in your Saved tab",
+    "followedNoName": "Following: their lists will show in your Saved tab",
+    "noName": "Someone with no name set",
+    "followingLabel": "Following",
+    "unfollowPerson": "Stop following {name}",
+    "confirmUnfollowTitle": "Stop following?",
+    "confirmUnfollow": "{name}'s lists will no longer show in your Saved tab, apart from ones you saved yourself.",
+    "confirmUnfollowAction": "Stop following",
+    "followersLabel": "Following you",
+    "followersDetail": "They see all your lists in their Saved tab, new ones too.",
+    "removeFollower": "Remove {name}",
+    "confirmRemoveFollowerTitle": "Remove follower?",
+    "confirmRemoveFollower": "{name} will stop seeing your lists in their Saved tab. They could follow you again while they still have one of your family links; resetting that list's link stops that.",
+    "confirmRemoveFollowerAction": "Remove"
   }
 }
