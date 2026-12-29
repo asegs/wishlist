@@ -251,6 +251,8 @@ export const following = (userId: string) =>
   all<Follow>('SELECT * FROM follows WHERE follower_id = ? ORDER BY created_at, id', userId);
 export const followers = (userId: string) =>
   all<Follow>('SELECT * FROM follows WHERE followee_id = ? ORDER BY created_at, id', userId);
+export const listCount = (ownerId: string) =>
+  one<{ n: number }>('SELECT COUNT(*) AS n FROM lists WHERE owner_id = ?', ownerId)!.n;
 export const getFollow = (id: number) => one<Follow>('SELECT * FROM follows WHERE id = ?', id);
 export const deleteFollow = (id: number) => run('DELETE FROM follows WHERE id = ?', id);
 /** Every list belonging to the people userId follows. */

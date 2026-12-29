@@ -34,9 +34,10 @@ but both read the same Saved tab once logged in.
 Saved tab, including lists they make later. Nothing is copied: the tab is worked out when it loads, as
 your saved lists plus followed people's lists, each shown once. Completed (revealed) lists are hidden
 behind a "Show completed" toggle, which the device remembers. Anyone who can open one of your family
-links can follow you. **My lists** shows who follows you, and you can remove them there. A removed
-follower could follow again while they still have one of your family links, so reset that link too.
-You stop following someone from the chips on the Saved tab, or from their list's page.
+links can follow you. The **Followers** button on My lists opens a dialog to see and remove them. A
+removed follower could follow again while they still have one of your family links, so reset that
+link too. The **Following** button on the Saved tab opens the people you follow, with Unfollow (or
+tap Following on their list's page).
 
 ## Importing from other wishlist sites
 

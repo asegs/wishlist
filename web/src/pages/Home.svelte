@@ -9,8 +9,7 @@
   import PlusIcon from '@lucide/svelte/icons/plus';
   import { toast } from 'svelte-sonner';
   import { api, listPath, type List, type Person } from '$lib/api';
-  import { ask } from '$lib/confirm.svelte';
-  import XIcon from '@lucide/svelte/icons/x';
+  import PeopleDialog from '$lib/components/PeopleDialog.svelte';
   import UsersIcon from '@lucide/svelte/icons/users';
   import { navigate } from '$lib/router.svelte';
   import { loginUrl, session } from '$lib/session.svelte';
@@ -37,13 +36,8 @@
   // People following you: they see all your lists in their Saved tab. Not worth an error if it fails.
   let followers = $state<Person[]>([]);
   $effect(() => { if (session.user) api.followers().then(f => (followers = f)).catch(() => {}); });
-  const personName = (p: Person) => p.name ?? t('follow.noName');
+  let followersOpen = $state(false);
   async function removeFollower(p: Person) {
-    const ok = await ask({
-      title: t('follow.confirmRemoveFollowerTitle'), message: t('follow.confirmRemoveFollower', { name: personName(p) }),
-      action: t('follow.confirmRemoveFollowerAction'), cancel: t('common.cancel'), destructive: true,
-    });
-    if (!ok) return;
     try { await api.removeFollower(p.id); followers = followers.filter(f => f.id !== p.id); }
     catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
@@ -127,22 +121,15 @@
     </div>
   {/if}
   {#if followers.length}
-    <div class="mt-8 flex flex-wrap items-center gap-2 text-sm">
-      <span class="flex items-center gap-1.5 text-muted-foreground" title={t('follow.followersDetail')}>
-        <UsersIcon class="size-4" /> {t('follow.followersLabel')}:
-      </span>
-      {#each followers as p (p.id)}
-        <Badge variant="secondary" class="gap-1 py-0.5 pr-0.5">
-          {personName(p)}
-          <button type="button" class="rounded-full p-0.5 hover:bg-foreground/10" onclick={() => removeFollower(p)}
-            title={t('follow.removeFollower', { name: personName(p) })} aria-label={t('follow.removeFollower', { name: personName(p) })}>
-            <XIcon class="size-3" />
-          </button>
-        </Badge>
-      {/each}
-      <p class="basis-full text-xs text-muted-foreground">{t('follow.followersDetail')}</p>
+    <div class="mt-8">
+      <Button variant="outline" size="sm" onclick={() => (followersOpen = true)}>
+        <UsersIcon /> {t('follow.followersButton', { count: followers.length })}
+      </Button>
     </div>
   {/if}
+  <PeopleDialog bind:open={followersOpen} people={followers} onremove={removeFollower}
+    title={t('follow.followersTitle')} detail={t('follow.followersDetail')} empty={t('follow.followersDetail')}
+    action={t('follow.remove')} confirm={name => t('follow.confirmRemoveFollower', { name })} />
   <ImportDialog bind:open={importOpen} lists={lists ?? []} ondone={r => navigate(`/lists/${r.list.id}`)} />
 {/if}
 

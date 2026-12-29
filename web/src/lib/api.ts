@@ -82,7 +82,7 @@ export interface SavedList {
   saved?: boolean; followed?: boolean;
 }
 /** Someone you follow, or who follows you. id is the follow's, for removing it. */
-export interface Person { id: number; name: string | null }
+export interface Person { id: number; name: string | null; /** People you follow: how many lists they have. */ list_count?: number }
 
 export class ApiError extends Error {
   status: number;

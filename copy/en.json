@@ -40,7 +40,11 @@
     },
     "suggested": "Suggested name: leave it empty to use it",
     "namePlaceholder": "List name",
-    "completed": "Completed"
+    "completed": "Completed",
+    "listCount": {
+      "one": "{count} list",
+      "other": "{count} lists"
+    }
   },
   "editor": {
     "settings": "Settings",
@@ -371,16 +375,16 @@
     "followed": "Following {name}: their lists will show in your Saved tab",
     "followedNoName": "Following: their lists will show in your Saved tab",
     "noName": "Someone with no name set",
-    "followingLabel": "Following",
-    "unfollowPerson": "Stop following {name}",
-    "confirmUnfollowTitle": "Stop following?",
-    "confirmUnfollow": "{name}'s lists will no longer show in your Saved tab, apart from ones you saved yourself.",
-    "confirmUnfollowAction": "Stop following",
-    "followersLabel": "Following you",
-    "followersDetail": "They see all your lists in their Saved tab, new ones too.",
-    "removeFollower": "Remove {name}",
-    "confirmRemoveFollowerTitle": "Remove follower?",
-    "confirmRemoveFollower": "{name} will stop seeing your lists in their Saved tab. They could follow you again while they still have one of your family links; resetting that list's link stops that.",
-    "confirmRemoveFollowerAction": "Remove"
+    "confirmUnfollow": "{name}'s lists will leave your Saved tab, apart from ones you saved yourself.",
+    "followersDetail": "They see all your lists in their Saved tab, including new ones.",
+    "confirmRemoveFollower": "{name} will stop seeing your lists in their Saved tab. They could follow again while they still have one of your family links; resetting that list's link stops that.",
+    "followingButton": "Following ({count})",
+    "followingTitle": "People you follow",
+    "followingDetail": "Every list they make shows in your Saved tab automatically, including new ones.",
+    "followingEmpty": "You're not following anyone yet. Open someone's wishlist while logged in and tap Follow to see all of their lists here.",
+    "unfollow": "Unfollow",
+    "followersButton": "Followers ({count})",
+    "followersTitle": "Your followers",
+    "remove": "Remove"
   }
 }

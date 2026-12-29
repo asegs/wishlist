@@ -44,7 +44,7 @@ savedRoutes.get('/saved', apiAuth, (_req, res) => {
   const user = currentUser(res)!;
   res.json({
     lists: savedTab(user.id),
-    following: db.following(user.id).map(f => ({ id: f.id, name: nameOf(f.followee_id) })),
+    following: db.following(user.id).map(f => ({ id: f.id, name: nameOf(f.followee_id), list_count: db.listCount(f.followee_id) })),
   });
 });
 

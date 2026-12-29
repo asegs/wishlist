@@ -10,6 +10,8 @@
   import BookmarkPlusIcon from '@lucide/svelte/icons/bookmark-plus';
   import XIcon from '@lucide/svelte/icons/x';
   import UserCheckIcon from '@lucide/svelte/icons/user-check';
+  import UsersIcon from '@lucide/svelte/icons/users';
+  import PeopleDialog from '$lib/components/PeopleDialog.svelte';
   import { toast } from 'svelte-sonner';
   import { api, sharePath, type Person, type SavedList } from '$lib/api';
   import { loginUrl, session } from '$lib/session.svelte';
@@ -18,12 +20,12 @@
 
   let saved = $state<SavedList[] | null>(null);
   let following = $state<Person[]>([]);
+  let followingOpen = $state(false);
   // Completed (revealed) lists are tucked away unless asked for; remembered on this device.
   let showCompleted = $state(localStorage.getItem('savedShowCompleted') === '1');
   $effect(() => localStorage.setItem('savedShowCompleted', showCompleted ? '1' : '0'));
   const completedCount = $derived(saved?.filter(s => s.revealed_at).length ?? 0);
   const visible = $derived(saved?.filter(s => showCompleted || !s.revealed_at) ?? []);
-  const personName = (p: { name: string | null }) => p.name ?? t('follow.noName');
   let link = $state('');
   let busy = $state(false);
   // iOS asks before handing over the clipboard; browsers without readText just use the box.
@@ -62,11 +64,6 @@
   }
 
   async function unfollow(p: Person) {
-    const ok = await ask({
-      title: t('follow.confirmUnfollowTitle'), message: t('follow.confirmUnfollow', { name: personName(p) }),
-      action: t('follow.confirmUnfollowAction'), cancel: t('common.cancel'), destructive: true,
-    });
-    if (!ok) return;
     try { await api.unfollow(p.id); await load(); }
     catch (err) { toast.error((err as Error).message, { duration: LONG_TOAST }); }
   }
@@ -100,28 +97,20 @@
     </form>
   </div>
 
-  {#if following.length || completedCount}
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-      {#if following.length}
-        <span class="text-sm text-muted-foreground">{t('follow.followingLabel')}:</span>
-        {#each following as p (p.id)}
-          <Badge variant="secondary" class="gap-1 py-0.5 pr-0.5">
-            <UserCheckIcon /> {personName(p)}
-            <button type="button" class="rounded-full p-0.5 hover:bg-foreground/10" onclick={() => unfollow(p)}
-              title={t('follow.unfollowPerson', { name: personName(p) })} aria-label={t('follow.unfollowPerson', { name: personName(p) })}>
-              <XIcon class="size-3" />
-            </button>
-          </Badge>
-        {/each}
-      {/if}
-      {#if completedCount}
-        <Button variant="ghost" size="sm" class="ml-auto text-muted-foreground" aria-pressed={showCompleted}
-          onclick={() => (showCompleted = !showCompleted)}>
-          {showCompleted ? t('saved.hideCompleted') : t('saved.showCompleted', { count: completedCount })}
-        </Button>
-      {/if}
-    </div>
-  {/if}
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <Button variant="outline" size="sm" onclick={() => (followingOpen = true)}>
+      <UsersIcon /> {t('follow.followingButton', { count: following.length })}
+    </Button>
+    {#if completedCount}
+      <Button variant="ghost" size="sm" class="ml-auto text-muted-foreground" aria-pressed={showCompleted}
+        onclick={() => (showCompleted = !showCompleted)}>
+        {showCompleted ? t('saved.hideCompleted') : t('saved.showCompleted', { count: completedCount })}
+      </Button>
+    {/if}
+  </div>
+  <PeopleDialog bind:open={followingOpen} people={following} onremove={unfollow}
+    title={t('follow.followingTitle')} detail={t('follow.followingDetail')} empty={t('follow.followingEmpty')}
+    action={t('follow.unfollow')} confirm={name => t('follow.confirmUnfollow', { name })} />
 
   {#if saved === null}
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
